@@ -112,7 +112,7 @@ function cast(angle){let sin=Math.sin(angle),cos=Math.cos(angle);let d=0,hit=fal
 function drawWalls(){const pal=[['#27151a','#39242a'],['#171c25','#303947'],['#32120e','#54251c'],['#21101c','#422033'],['#09080e','#2d1826']][levelIndex];ctx.fillStyle=pal[0];ctx.fillRect(0,0,W,H/2);ctx.fillStyle=pal[1];ctx.fillRect(0,H/2,W,H/2);
 for(let x=0;x<W;x++){let a=player.a+(x/W-.5)*1.12;let hit=cast(a),d=Math.max(1,hit.d*Math.cos(a-player.a));zbuf[x]=d;let h=Math.min(H, tile*H/d*0.9),top=(H-h)/2;let shade=Math.max(.18,1-d/850)*(hit.side?.72:1);let band=Math.floor((x/9+frame/8)%2);let r=Math.floor((hit.side?100:145)*shade),g=Math.floor((hit.side?35:48)*shade),b=Math.floor((hit.side?52:64)*shade);const tint=levelIndex===2?[1.18,.72,.58]:levelIndex===1?[.72,.9,1]:levelIndex===4?[.82,.72,1]:[1,1,1];ctx.fillStyle='rgb('+Math.min(255,Math.floor(r*tint[0]))+','+Math.min(255,Math.floor(g*tint[1]))+','+Math.min(255,Math.floor(b*tint[2]))+')';ctx.fillRect(x,top,1,h);if(band===0&&h>35){ctx.fillStyle='rgba(255,150,180,'+(.08*shade)+')';ctx.fillRect(x,top+h*.18,1,2);ctx.fillRect(x,top+h*.78,1,2)}}
 }
-function drawMonster(m){if(!m.alive)return;let dx=m.x-player.x,dy=m.y-player.y,dist=Math.hypot(dx,dy),angle=Math.atan2(dy,dx)-player.a;while(angle>Math.PI)angle-=Math.PI*2;while(angle< -Math.PI)angle+=Math.PI*2;if(Math.abs(angle)>0.92||dist<10)return;let sx=(.5+angle/1.12)*W,size=Math.min(330,tile*H/dist*1.12),sy=H/2-size*.48;if(zbuf[Math.max(0,Math.min(W-1,Math.floor(sx)))]<dist*.82)return;
+function drawMonster(m){if(!m.alive)return;let dx=m.x-player.x,dy=m.y-player.y,dist=Math.hypot(dx,dy),angle=Math.atan2(dy,dx)-player.a;while(angle>Math.PI)angle-=Math.PI*2;while(angle< -Math.PI)angle+=Math.PI*2;if(Math.abs(angle)>0.92||dist<10)return;let sx=(.5+angle/1.12)*W,typeScale=m.type==='boss'?1.48:m.type==='brute'?1.18:1,size=Math.min(390,tile*H/dist*1.12*typeScale),sy=H/2-size*.48;if(zbuf[Math.max(0,Math.min(W-1,Math.floor(sx)))]<dist*.82)return;
 ctx.save();ctx.translate(sx,sy+Math.sin(frame*.11+m.phase)*5);ctx.scale(size/120,size/120);
 // huge hunched shoulders and clawed arms
 ctx.fillStyle='#16070b';ctx.fillRect(-57,4,114,90);ctx.fillRect(-75,15,28,55);ctx.fillRect(47,15,28,55);
@@ -129,6 +129,15 @@ ctx.fillStyle='#4a0b1c';ctx.fillRect(-25,35,50,32);ctx.fillStyle=m.type==='boss'
 // long claws
 ctx.fillStyle='#d9b2a1';for(let i=0;i<3;i++){ctx.fillRect(-69+i*9,56,5,18+i%2*6);ctx.fillRect(48+i*8,56,5,18+(i+1)%2*6)}
 ctx.fillStyle='#220711';ctx.fillRect(-34,75,24,18);ctx.fillRect(10,75,24,18);ctx.fillStyle='#ff5a70';ctx.fillRect(-28,88,12,5);ctx.fillRect(16,88,12,5);
+if(m.type==='brute'||m.type==='boss'){
+ ctx.fillStyle=m.type==='boss'?'#4a275d':'#e0a17c';
+ for(let i=0;i<4;i++){ctx.beginPath();ctx.moveTo(-48+i*25,-28);ctx.lineTo(-42+i*25,-58-(i%2)*10);ctx.lineTo(-30+i*25,-25);ctx.fill()}
+}
+if(m.type==='boss'){
+ ctx.fillStyle='#28102d';ctx.fillRect(-62,-4,124,24);ctx.fillStyle='#72fff1';ctx.fillRect(-43,-1,18,5);ctx.fillRect(25,-1,18,5);
+ ctx.fillStyle='#d9b2a1';ctx.fillRect(-60,-68,15,36);ctx.fillRect(45,-68,15,36);
+ ctx.fillStyle='#ff5a35';ctx.fillRect(-12,36,24,27);ctx.fillStyle='#fff0a0';ctx.fillRect(-6,43,12,12);
+}
 ctx.restore();
 }
 function drawApple(a){let dx=a.x-player.x,dy=a.y-player.y,dist=Math.hypot(dx,dy),ang=Math.atan2(dy,dx)-player.a;while(ang>Math.PI)ang-=Math.PI*2;while(ang< -Math.PI)ang+=Math.PI*2;if(Math.abs(ang)>.8||dist<5)return;let sx=(.5+ang/1.12)*W,sy=H/2+Math.sin(ang)*H*.45,size=Math.max(5,Math.min(46, tile*H/dist*.18));if(zbuf[Math.max(0,Math.min(W-1,Math.floor(sx)))]<dist)return;
