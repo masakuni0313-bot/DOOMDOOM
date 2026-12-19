@@ -2,13 +2,13 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>DOOMDOOM: HELLO KITTY IN HELL</title>
+<title>DQQM: HELLO GUILTY IN HELL</title>
 <style>
 :root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#10070a;color:#ffe7ef;font-family:system-ui,sans-serif;min-height:100vh;display:grid;place-items:center;padding:12px}main{width:min(100%,1000px)}header{text-align:center;margin:0 0 10px}h1{font-size:clamp(25px,5vw,44px);margin:0;color:#ff6aa8;text-shadow:0 0 16px #e21b58}header p{margin:3px;color:#ffc2d7}.panel{background:#1b1015;border:2px solid #9b2851;border-radius:12px;padding:9px;box-shadow:0 0 30px #8d174044}.hud{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:3px 2px 8px;font-weight:900;color:#ffd7e5}canvas{width:100%;height:auto;display:block;background:#160b0d;border:1px solid #713047;border-radius:5px;image-rendering:pixelated}.help{text-align:center;color:#e7aabd;font-size:13px;margin:8px 0}.controls{display:flex;justify-content:center;gap:7px;flex-wrap:wrap}.controls button,.start{background:#a51d51;color:#fff;border:1px solid #ff9bc1;border-radius:8px;padding:10px 14px;font-weight:900;font-size:15px}.start{display:block;margin:9px auto 0;background:#e52c72}.touch{display:none}@media(max-width:650px){.touch{display:flex}.desktop{display:none}.controls button{padding:12px 13px}}
 </style>
 </head>
 <body><main>
-<header><h1>DOOMDOOM <span style="color:#fff">×</span> HELLO KITTY</h1><p>WELCOME TO PINK HELL • かわいい顔して地獄行き。</p></header>
+<header><h1>DQQM <span style="color:#fff">×</span> HELLO GUILTY</h1><p>WELCOME TO PINK HELL • かわいい顔して地獄行き。</p></header>
 <section class="panel">
 <div class="hud"><span id="hp">♥♥♥</span><span id="score">KILLS 000</span><span id="weapon">WEAPON: APPLE BLASTER</span></div>
 <canvas id="game" width="800" height="450" aria-label="First person retro demon shooter"></canvas>
@@ -38,7 +38,7 @@ let levelIndex=0,map=buildMap(levels[0].walls),levelBanner=0,levelComplete=false
 let player,monsters,appleShots=[],sparks=[],keys={},zbuf=new Float32Array(W),score=0,hp=3,frame=0,running=false,shotFlash=0,damageFlash=0,fireCooldown=0,mouseLocked=false;
 const hpEl=document.getElementById('hp'),scoreEl=document.getElementById('score');
 
-/* Original DOOMDOOM soundtrack + synthesized sound effects (Web Audio API) */
+/* Original DQQM soundtrack + synthesized sound effects (Web Audio API) */
 let audioCtx=null,masterGain=null,bgmTimer=null,bgmStep=0,audioEnabled=true;
 const riff=[0,0,7,0,10,0,7,3,0,0,12,10,7,3,5,3];
 function initAudio(){
@@ -222,8 +222,8 @@ function drawTitleScreen(){
  for(let x of [43,W-43])for(let y of [38,H-38]){ctx.fillStyle='#ffcc83';ctx.fillRect(x-5,y-5,10,10);ctx.fillStyle='#6c1a38';ctx.fillRect(x-2,y-2,4,4)}
  // Header plate and version stamp.
  ctx.fillStyle='#3a1021';ctx.fillRect(150,36,500,106);ctx.strokeStyle='#d65c83';ctx.lineWidth=2;ctx.strokeRect(154,40,492,98);
- ctx.textAlign='center';ctx.shadowColor='#ff286e';ctx.shadowBlur=14;ctx.fillStyle='#fff0f5';ctx.font='italic 900 72px system-ui';ctx.fillText('DOOMDOOM',W/2,101);ctx.shadowBlur=0;
- ctx.fillStyle='#ff79ad';ctx.font='bold 18px monospace';ctx.fillText('HELLO KITTY IN PINK HELL',W/2,128);
+ ctx.textAlign='center';ctx.shadowColor='#ff286e';ctx.shadowBlur=14;ctx.fillStyle='#fff0f5';ctx.font='italic 900 72px system-ui';ctx.fillText('DQQM',W/2,101);ctx.shadowBlur=0;
+ ctx.fillStyle='#ff79ad';ctx.font='bold 18px monospace';ctx.fillText('HELLO GUILTY IN PINK HELL',W/2,128);
  ctx.fillStyle='#ffd6e4';ctx.font='bold 11px monospace';ctx.textAlign='right';ctx.fillText('VER 1.3.0',W-55,54);ctx.textAlign='center';
  // Wide ruined cathedral vista with broken pillars and a distant gate.
  ctx.fillStyle='#32101c';ctx.fillRect(58,157,684,222);ctx.fillStyle='#09070c';ctx.fillRect(67,166,666,204);
@@ -263,7 +263,7 @@ function drawLevelOverlay(){
  if(levelBanner>0){ctx.fillStyle='rgba(0,0,0,.58)';ctx.fillRect(0,0,W,H);ctx.textAlign='center';ctx.fillStyle='#ff85b5';ctx.font='bold 30px monospace';ctx.fillText('MAP '+(levelIndex+1)+' // '+levels[levelIndex].name,W/2,H/2);ctx.fillStyle='#fff';ctx.font='bold 15px monospace';ctx.fillText('CLEAR THE ROOM. FIND THE EXIT.',W/2,H/2+32);ctx.textAlign='left';levelBanner--}
 }
 
-function render(){drawWalls();monsters.slice().sort((a,b)=>Math.hypot(b.x-player.x,b.y-player.y)-Math.hypot(a.x-player.x,a.y-player.y)).forEach(drawMonster);appleShots.forEach(drawApple);drawExit();drawSparks();drawGun();if(damageFlash>0){ctx.fillStyle='rgba(255,0,50,'+(damageFlash/22*.24)+')';ctx.fillRect(0,0,W,H);damageFlash--}ctx.fillStyle='#ffe4ed';ctx.font='bold 14px monospace';ctx.fillText('KITTY // UAC OUTPOST 09',14,22);ctx.fillStyle='#ff9cbd';ctx.fillText('X '+Math.floor(player.x/tile)+'  Y '+Math.floor(player.y/tile),14,H-14);drawLevelOverlay();}
+function render(){drawWalls();monsters.slice().sort((a,b)=>Math.hypot(b.x-player.x,b.y-player.y)-Math.hypot(a.x-player.x,a.y-player.y)).forEach(drawMonster);appleShots.forEach(drawApple);drawExit();drawSparks();drawGun();if(damageFlash>0){ctx.fillStyle='rgba(255,0,50,'+(damageFlash/22*.24)+')';ctx.fillRect(0,0,W,H);damageFlash--}ctx.fillStyle='#ffe4ed';ctx.font='bold 14px monospace';ctx.fillText('GUILTY // UAC OUTPOST 09',14,22);ctx.fillStyle='#ff9cbd';ctx.fillText('X '+Math.floor(player.x/tile)+'  Y '+Math.floor(player.y/tile),14,H-14);drawLevelOverlay();}
 
 function shoot(){if(!running||fireCooldown>0)return;fireCooldown=13;shotFlash=5;sfxShot();appleShots.push({x:player.x+Math.cos(player.a)*28,y:player.y+Math.sin(player.a)*28,vx:Math.cos(player.a)*15,vy:Math.sin(player.a)*15,life:52,spin:0});}
 function burst(x,y){let a=Math.atan2(y-player.y,x-player.x)-player.a;let d=Math.hypot(x-player.x,y-player.y),sx=(.5+a/1.12)*W,sy=H/2+Math.sin(a)*H*.45;for(let i=0;i<14;i++)sparks.push({x:sx+(Math.random()-.5)*34,y:sy+(Math.random()-.5)*34,vx:(Math.random()-.5)*7,vy:(Math.random()-.5)*7,life:18,size:2+Math.random()*5,color:i%3?'#ffad36':'#ff477a'});}
@@ -290,9 +290,9 @@ function drawEnding(){
  ctx.fillStyle='#351126';ctx.fillRect(254,145,292,166);ctx.fillStyle='#0c0710';ctx.fillRect(270,157,260,142);ctx.strokeStyle='#d74b83';ctx.lineWidth=4;ctx.strokeRect(270,157,260,142);
  ctx.shadowColor='#ff69a6';ctx.shadowBlur=24;ctx.strokeStyle='#ff83b3';ctx.lineWidth=5;ctx.strokeRect(350,174,100,116);ctx.shadowBlur=0;
  drawKittyHero(400,247,1.02,frame+20);
- ctx.fillStyle='#fff';ctx.font='bold 18px monospace';ctx.fillText('KITTY SAVED THE WORLD',W/2,344);
+ ctx.fillStyle='#fff';ctx.font='bold 18px monospace';ctx.fillText('GUILTY SAVED THE WORLD',W/2,344);
  ctx.fillStyle='#ffd7e5';ctx.font='bold 15px monospace';ctx.fillText('5 MAPS CLEARED   •   DEMONS DEFEATED: '+score,W/2,372);
- ctx.fillStyle='#ffb5ce';ctx.font='bold 12px monospace';ctx.fillText('THANK YOU FOR PLAYING  //  DOOMDOOM VER 1.3.0',W/2,402);
+ ctx.fillStyle='#ffb5ce';ctx.font='bold 12px monospace';ctx.fillText('THANK YOU FOR PLAYING  //  DQQM VER 1.3.0',W/2,402);
  ctx.fillStyle='#fff0f5';ctx.font='bold 14px system-ui';ctx.fillText('PRESS START TO PLAY AGAIN',W/2,430);
  ctx.textAlign='left';
 }
@@ -303,7 +303,7 @@ function advanceLevel(){
 }
 
 function loop(){if(!running)return;frame++;if(fireCooldown>0)fireCooldown--;move();if(!running)return;updateProjectiles();if(!running)return;render();requestAnimationFrame(loop)}
-function endGame(){running=false;render();ctx.fillStyle='rgba(0,0,0,.78)';ctx.fillRect(0,0,W,H);ctx.textAlign='center';ctx.fillStyle='#ff75aa';ctx.font='bold 48px system-ui';ctx.fillText('YOU DIED',W/2,H/2-12);ctx.fillStyle='#fff';ctx.font='bold 20px system-ui';ctx.fillText('KITTY KILLS: '+score+'  •  MAP '+(levelIndex+1)+'  •  STARTで再挑戦',W/2,H/2+30);ctx.textAlign='left'}
+function endGame(){running=false;render();ctx.fillStyle='rgba(0,0,0,.78)';ctx.fillRect(0,0,W,H);ctx.textAlign='center';ctx.fillStyle='#ff75aa';ctx.font='bold 48px system-ui';ctx.fillText('YOU DIED',W/2,H/2-12);ctx.fillStyle='#fff';ctx.font='bold 20px system-ui';ctx.fillText('GUILTY KILLS: '+score+'  •  MAP '+(levelIndex+1)+'  •  STARTで再挑戦',W/2,H/2+30);ctx.textAlign='left'}
 document.addEventListener('keydown',e=>{keys[e.key]=true;if(e.key===' '){e.preventDefault();shoot()}});document.addEventListener('keyup',e=>keys[e.key]=false);
 canvas.addEventListener('click',()=>{if(!running)return;shoot();if(canvas.requestPointerLock)canvas.requestPointerLock()});
 document.addEventListener('mousemove',e=>{if(document.pointerLockElement===canvas&&running)player.a+=e.movementX*.0025});
