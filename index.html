@@ -110,44 +110,33 @@ function hud(){hpEl.textContent='♥'.repeat(hp)+'♡'.repeat(3-hp);scoreEl.text
 function spawnMonster(){const L=levels[levelIndex];const p=L.spawns[Math.floor(Math.random()*L.spawns.length)];if(p){const [gx,gy,type]=p;monsters.push({x:(gx+.5)*tile,y:(gy+.5)*tile,hp:2,maxHp:2,alive:true,phase:Math.random()*6,r:22,type,lastGrowl:frame+90});sfxSpawn()}}
 function cast(angle){let sin=Math.sin(angle),cos=Math.cos(angle);let d=0,hit=false,side=0;while(d<1100&&!hit){d+=3;let x=player.x+cos*d,y=player.y+sin*d;if(wallAt(x,y)){hit=true;side=Math.abs((x%tile)-tile/2)>Math.abs((y%tile)-tile/2)?0:1}}return {d,side}}
 function drawWalls(){
- const pal=[['#27151a','#39242a'],['#171c25','#303947'],['#32120e','#54251c'],['#21101c','#422033'],['#09080e','#2d1826']][levelIndex];
- const floors=['#211015','#101923','#35130d','#24101d','#100912'],ceilings=['#160a10','#0d131d','#1c0807','#140b18','#07060c'];
+ const ceilings=['#160a10','#0d131d','#1c0807','#140b18','#07060c'];
+ const floors=['#211015','#101923','#35130d','#24101d','#100912'];
  ctx.fillStyle=ceilings[levelIndex];ctx.fillRect(0,0,W,H/2);
  ctx.fillStyle=floors[levelIndex];ctx.fillRect(0,H/2,W,H/2);
- // Industrial ceiling ribs and floor perspective grates.
- for(let i=0;i<9;i++){let y=H/2+i*i*3.2;ctx.fillStyle='rgba(255,105,130,'+(0.035+i*.004)+')';ctx.fillRect(0,y,W,2)}
- for(let i=1;i<9;i++){let y=H/2+i*i*3.2;ctx.strokeStyle='rgba(255,130,100,.10)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke()}
- for(let x=0;x<W;x+=80){ctx.strokeStyle='rgba(255,100,130,.055)';ctx.beginPath();ctx.moveTo(W/2,H/2);ctx.lineTo(x,H);ctx.stroke()}
+ // Quiet, distant floor seams: a ruined industrial corridor, not a spinning grid.
+ for(let i=1;i<=5;i++){let y=H/2+i*i*7;ctx.strokeStyle='rgba(190,125,125,'+(0.025+i*.006)+')';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke()}
+ const tint=levelIndex===2?[1.12,.76,.62]:levelIndex===1?[.72,.86,1]:levelIndex===4?[.82,.74,1]:[1,1,1];
  for(let x=0;x<W;x++){
   let a=player.a+(x/W-.5)*1.12,hit=cast(a),d=Math.max(1,hit.d*Math.cos(a-player.a));zbuf[x]=d;
-  let h=Math.min(H,tile*H/d*.9),top=(H-h)/2,shade=Math.max(.18,1-d/850)*(hit.side?.72:1);
-  let band=Math.floor((x/9+frame/8)%2),r=Math.floor((hit.side?100:145)*shade),g=Math.floor((hit.side?35:48)*shade),b=Math.floor((hit.side?52:64)*shade);
-  const tint=levelIndex===2?[1.18,.72,.58]:levelIndex===1?[.72,.9,1]:levelIndex===4?[.82,.72,1]:[1,1,1];
-  ctx.fillStyle='rgb('+Math.min(255,Math.floor(r*tint[0]))+','+Math.min(255,Math.floor(g*tint[1]))+','+Math.min(255,Math.floor(b*tint[2]))+')';ctx.fillRect(x,top,1,h);
-  if(band===0&&h>35){ctx.fillStyle='rgba(255,150,180,'+(.08*shade)+')';ctx.fillRect(x,top+h*.18,1,2);ctx.fillRect(x,top+h*.78,1,2)}
+  let h=Math.min(H,tile*H/d*.9),top=(H-h)/2,shade=Math.max(.14,1-d/920)*(hit.side?.68:1);
+  let base=levelIndex===1?[95,111,126]:levelIndex===2?[135,66,43]:[117,63,72];
+  let r=Math.floor(base[0]*shade*tint[0]),g=Math.floor(base[1]*shade*tint[1]),b=Math.floor(base[2]*shade*tint[2]);
+  ctx.fillStyle='rgb('+Math.max(0,r)+','+Math.max(0,g)+','+Math.max(0,b)+')';ctx.fillRect(x,top,1,h);
+  // Subtle vertical panel joints and chipped plaster scratches.
+  if(x%96===0&&h>42){ctx.fillStyle='rgba(8,4,7,'+Math.min(.28,shade*.3)+')';ctx.fillRect(x,top+h*.08,2,h*.84)}
+  if(x%137===0&&h>85){ctx.strokeStyle='rgba(8,3,6,'+Math.min(.42,shade*.45)+')';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x,top+h*.28);ctx.lineTo(x-5,top+h*.39);ctx.lineTo(x+2,top+h*.51);ctx.lineTo(x-4,top+h*.64);ctx.stroke()}
+  if(x%181===0&&h>115){ctx.fillStyle='rgba(220,185,160,'+Math.min(.18,shade*.2)+')';ctx.fillRect(x+3,top+h*.72,Math.max(2,h*.035),Math.max(2,h*.018))}
+  if(h>80&&x%128<3){ctx.fillStyle='rgba(255,130,90,'+Math.max(.025,.07-d/15000)+')';ctx.fillRect(x,top+h*.12,2,Math.max(2,h*.12))}
  }
- // Repeating fortress buttresses, inset panels, warning lamps and demonic reliefs.
- for(let x=34;x<W;x+=104){
-  const d=zbuf[x];if(d>690)continue;const h=Math.min(H,tile*H/d*.9),top=(H-h)/2,w=Math.max(3,Math.min(23,220/d*18));
-  ctx.fillStyle='rgba(0,0,0,.34)';ctx.fillRect(x-w/2,top,w,h);
-  ctx.fillStyle='rgba(210,105,125,'+Math.max(.08,.34-d/950)+')';ctx.fillRect(x-w/2,top,w*.18,h);
-  ctx.fillStyle='rgba(255,190,150,'+Math.max(.05,.22-d/1100)+')';ctx.fillRect(x+w*.28,top+h*.12,w*.12,h*.76);
-  if(h>105){
-   ctx.fillStyle='rgba(8,3,8,.62)';ctx.fillRect(x-w*.9,top+h*.34,w*1.8,h*.28);
-   ctx.strokeStyle='rgba(255,100,65,'+Math.max(.12,.65-d/1000)+')';ctx.lineWidth=Math.max(1,w*.09);
-   ctx.strokeRect(x-w*.68,top+h*.39,w*1.36,h*.18);
-   ctx.fillStyle='rgba(255,75,45,'+Math.max(.1,.72-d/950)+')';ctx.fillRect(x-w*.28,top+h*.44,w*.56,h*.07);
-  }
-  if(h>180){
-   // tiny skull-like wall crest
-   ctx.fillStyle='rgba(225,190,165,'+Math.max(.06,.38-d/1000)+')';
-   ctx.beginPath();ctx.arc(x,top+h*.25,w*.28,0,Math.PI*2);ctx.fill();
-   ctx.fillStyle='rgba(25,5,10,.8)';ctx.fillRect(x-w*.2,top+h*.23,w*.12,w*.09);ctx.fillRect(x+w*.08,top+h*.23,w*.12,w*.09);
-  }
+ // Occasional broken wall lamps and torn warning plates; fixed and restrained.
+ for(let x=48;x<W;x+=192){
+  let d=zbuf[x];if(d>520)continue;
+  let h=Math.min(H,tile*H/d*.9),top=(H-h)/2,w=Math.max(3,Math.min(14,170/d*12));
+  ctx.fillStyle='rgba(5,3,6,.62)';ctx.fillRect(x-w,top+h*.27,w*2,h*.18);
+  ctx.strokeStyle='rgba(180,115,105,'+Math.max(.05,.24-d/2400)+')';ctx.lineWidth=1;ctx.strokeRect(x-w,top+h*.27,w*2,h*.18);
+  ctx.fillStyle='rgba(255,85,55,'+Math.max(.025,.10-d/7000)+')';ctx.fillRect(x-w*.25,top+h*.31,w*.5,Math.max(1,h*.035));
  }
- // Level-specific glowing reactor strips along the horizon.
- const glow=['#ff315c','#61cfff','#ff5a24','#e94b9b','#a58cff'][levelIndex];
- ctx.save();ctx.globalAlpha=.22+Math.sin(frame*.08)*.06;ctx.shadowColor=glow;ctx.shadowBlur=18;ctx.fillStyle=glow;ctx.fillRect(0,H/2-2,W,2);ctx.restore();
 }
 function drawMonster(m){
  if(!m.alive)return;
@@ -223,16 +212,44 @@ ctx.save();ctx.translate(30,13);ctx.rotate(-.28);ctx.fillStyle='#777';ctx.fillRe
 ctx.fillStyle='#fff';ctx.fillRect(-48,9+step,15,26);ctx.fillRect(29,5-step,15,24);ctx.fillStyle='#ffb7d0';ctx.fillRect(-49,29+step,16,8);ctx.fillRect(29,24-step,16,8);
 ctx.restore();}
 
-function drawTitleScreen(){ctx.fillStyle='#13060b';ctx.fillRect(0,0,W,H);for(let i=0;i<22;i++){ctx.fillStyle=i%2?'#4b1022':'#270913';ctx.fillRect(i*38,0,18,H)}ctx.fillStyle='#090609';ctx.fillRect(24,18,W-48,H-36);ctx.strokeStyle='#ff6b9f';ctx.lineWidth=5;ctx.strokeRect(30,24,W-60,H-48);ctx.strokeStyle='#ffc0d6';ctx.lineWidth=1;ctx.strokeRect(39,33,W-78,H-66);
-ctx.textAlign='center';ctx.shadowColor='#ff286e';ctx.shadowBlur=18;ctx.fillStyle='#fff0f5';ctx.font='italic 900 76px system-ui';ctx.fillText('DOOMDOOM',W/2,108);ctx.shadowBlur=0;ctx.fillStyle='#ff79ad';ctx.font='bold 20px monospace';ctx.fillText('HELLO KITTY IN PINK HELL',W/2,137);ctx.fillStyle='#ffb5ce';ctx.font='bold 13px monospace';ctx.fillText('THE CUTEST NIGHTMARE • SPECIAL CARTRIDGE EDITION',W/2,163);
-ctx.fillStyle='#5a1028';ctx.fillRect(62,188,676,190);ctx.fillStyle='#a52a4a';ctx.fillRect(70,196,660,174);ctx.fillStyle='#17070d';ctx.fillRect(78,204,644,158);
-// lava-lit fortress, fire and a towering boss at the far end
-for(let i=0;i<8;i++){let x=95+i*86;ctx.fillStyle='#41101c';ctx.fillRect(x,220,35,132);ctx.fillStyle='#ff572f';ctx.fillRect(x+8,306+Math.sin(frame*.12+i)*5,5,28);ctx.fillRect(x+22,287+Math.cos(frame*.1+i)*7,5,42)}
-ctx.fillStyle='#220711';ctx.fillRect(510,246,130,108);ctx.fillRect(530,220,90,50);ctx.fillStyle='#9d1b31';ctx.fillRect(535,235,80,90);ctx.fillStyle='#ffb72e';ctx.fillRect(550,260,15,12);ctx.fillRect(588,260,15,12);ctx.fillStyle='#e8b49f';ctx.fillRect(532,214,18,30);ctx.fillRect(604,214,18,30);
-drawKittyHero(310,298,1.45,frame);
-ctx.fillStyle='rgba(255,74,110,.15)';ctx.fillRect(90,342,620,12);
-ctx.fillStyle='#fff';ctx.font='bold 15px monospace';ctx.fillText('UAC OUTPOST 09  //  MISSION: SURVIVE',W/2,352);ctx.fillStyle='#ffd9e6';ctx.font='bold 16px system-ui';ctx.fillText('PRESS START TO ENTER HELL',W/2,411);ctx.fillStyle='#ff75a9';ctx.font='bold 12px monospace';ctx.fillText('16-BIT NIGHTMARE • 1 PLAYER • NO REFUNDS',W/2,433);ctx.textAlign='left';}
-
+function drawTitleScreen(){
+ ctx.fillStyle='#09060a';ctx.fillRect(0,0,W,H);
+ // Ornate, static collector's-edition frame.
+ for(let i=0;i<14;i++){ctx.fillStyle=i%2?'#260d17':'#180911';ctx.fillRect(i*62,0,31,H)}
+ ctx.fillStyle='#090609';ctx.fillRect(20,14,W-40,H-28);
+ ctx.strokeStyle='#8c294b';ctx.lineWidth=8;ctx.strokeRect(25,19,W-50,H-38);
+ ctx.strokeStyle='#f2a0bd';ctx.lineWidth=1;ctx.strokeRect(36,30,W-72,H-60);
+ for(let x of [43,W-43])for(let y of [38,H-38]){ctx.fillStyle='#ffcc83';ctx.fillRect(x-5,y-5,10,10);ctx.fillStyle='#6c1a38';ctx.fillRect(x-2,y-2,4,4)}
+ // Header plate and version stamp.
+ ctx.fillStyle='#3a1021';ctx.fillRect(150,36,500,106);ctx.strokeStyle='#d65c83';ctx.lineWidth=2;ctx.strokeRect(154,40,492,98);
+ ctx.textAlign='center';ctx.shadowColor='#ff286e';ctx.shadowBlur=14;ctx.fillStyle='#fff0f5';ctx.font='italic 900 72px system-ui';ctx.fillText('DOOMDOOM',W/2,101);ctx.shadowBlur=0;
+ ctx.fillStyle='#ff79ad';ctx.font='bold 18px monospace';ctx.fillText('HELLO KITTY IN PINK HELL',W/2,128);
+ ctx.fillStyle='#ffd6e4';ctx.font='bold 11px monospace';ctx.textAlign='right';ctx.fillText('VER 1.3.0',W-55,54);ctx.textAlign='center';
+ // Wide ruined cathedral vista with broken pillars and a distant gate.
+ ctx.fillStyle='#32101c';ctx.fillRect(58,157,684,222);ctx.fillStyle='#09070c';ctx.fillRect(67,166,666,204);
+ ctx.fillStyle='#21101b';ctx.fillRect(82,177,636,181);
+ ctx.fillStyle='#3b1825';ctx.fillRect(91,177,42,181);ctx.fillRect(667,177,42,181);
+ ctx.fillStyle='#170911';ctx.fillRect(105,188,14,158);ctx.fillRect(681,188,14,158);
+ // Broken arch silhouette, restrained lava fissures and distant gate.
+ ctx.fillStyle='#09060b';ctx.fillRect(270,188,260,170);ctx.fillRect(304,170,192,34);ctx.fillRect(335,156,130,30);
+ ctx.fillStyle='#4a1b2c';ctx.fillRect(319,197,162,161);ctx.fillStyle='#10070d';ctx.fillRect(333,207,134,151);
+ ctx.strokeStyle='#8c3450';ctx.lineWidth=4;ctx.strokeRect(333,207,134,151);
+ ctx.fillStyle='#e44c43';ctx.fillRect(350,319,6,31);ctx.fillRect(444,303,5,47);
+ ctx.fillStyle='#ffb05d';ctx.fillRect(351,324,3,15);ctx.fillRect(445,308,3,18);
+ // Cracked masonry blocks at the sides.
+ for(let side=0;side<2;side++){let bx=side?548:105;for(let j=0;j<5;j++){let yy=194+j*31;ctx.fillStyle=j%2?'#321622':'#29121c';ctx.fillRect(bx+(j%2)*9,yy,side?112:112,23);ctx.strokeStyle='rgba(190,110,125,.24)';ctx.strokeRect(bx+(j%2)*9,yy,112,23)}}
+ // Distant demon silhouette guarding the gate.
+ ctx.fillStyle='#050408';ctx.fillRect(565,253,76,93);ctx.fillRect(578,232,50,35);ctx.fillStyle='#a72a43';ctx.fillRect(580,246,46,58);
+ ctx.fillStyle='#ffad3d';ctx.fillRect(587,258,8,5);ctx.fillRect(610,258,8,5);
+ ctx.fillStyle='#d7b49d';ctx.beginPath();ctx.moveTo(582,244);ctx.lineTo(570,217);ctx.lineTo(593,238);ctx.moveTo(624,244);ctx.lineTo(638,217);ctx.lineTo(613,238);ctx.fill();
+ drawKittyHero(268,302,1.42,frame);
+ // Foreground title ribbon and small edition marks.
+ ctx.fillStyle='#10070d';ctx.fillRect(88,342,624,25);ctx.strokeStyle='#a94364';ctx.lineWidth=1;ctx.strokeRect(88,342,624,25);
+ ctx.fillStyle='#fff0f5';ctx.font='bold 13px monospace';ctx.fillText('UAC OUTPOST 09  //  MISSION: SURVIVE',W/2,359);
+ ctx.fillStyle='#ffd9e6';ctx.font='bold 16px system-ui';ctx.fillText('PRESS START TO ENTER HELL',W/2,407);
+ ctx.fillStyle='#ff8db4';ctx.font='bold 11px monospace';ctx.fillText('SPECIAL CARTRIDGE EDITION  •  1 PLAYER  •  NO REFUNDS',W/2,430);
+ ctx.textAlign='left';
+}
 function titleLoop(){if(running)return;frame++;drawTitleScreen();requestAnimationFrame(titleLoop)}
 
 function drawExit(){
@@ -262,9 +279,26 @@ for(let m of monsters){if(!m.alive)continue;let dx=player.x-m.x,dy=player.y-m.y,
 if(monsters.every(m=>!m.alive)&&Math.hypot(player.x-14.5*tile,player.y-13.5*tile)<58){advanceLevel()}
 }
 
+function drawEnding(){
+ ctx.fillStyle='#08050b';ctx.fillRect(0,0,W,H);
+ // Grand victory frame with a ruined hellgate now sealed in light.
+ ctx.fillStyle='#210c19';ctx.fillRect(18,15,W-36,H-30);ctx.strokeStyle='#e86a9c';ctx.lineWidth=5;ctx.strokeRect(25,22,W-50,H-44);ctx.strokeStyle='#ffd4e3';ctx.lineWidth=1;ctx.strokeRect(35,32,W-70,H-64);
+ for(let i=0;i<44;i++){let x=(i*193+47)%W,y=(i*97+19)%H;ctx.fillStyle=i%3?'rgba(255,188,110,.65)':'rgba(255,117,174,.8)';ctx.fillRect(x,y,2+(i%3),2+(i%3))}
+ ctx.textAlign='center';ctx.shadowColor='#ff4c93';ctx.shadowBlur=22;ctx.fillStyle='#fff0f6';ctx.font='italic 900 48px system-ui';ctx.fillText('HELL CONQUERED!',W/2,91);ctx.shadowBlur=0;
+ ctx.fillStyle='#ff9bc0';ctx.font='bold 14px monospace';ctx.fillText('THE PINK HELL CAMPAIGN IS COMPLETE',W/2,119);
+ // Kitty stands victorious before the sealed portal.
+ ctx.fillStyle='#351126';ctx.fillRect(254,145,292,166);ctx.fillStyle='#0c0710';ctx.fillRect(270,157,260,142);ctx.strokeStyle='#d74b83';ctx.lineWidth=4;ctx.strokeRect(270,157,260,142);
+ ctx.shadowColor='#ff69a6';ctx.shadowBlur=24;ctx.strokeStyle='#ff83b3';ctx.lineWidth=5;ctx.strokeRect(350,174,100,116);ctx.shadowBlur=0;
+ drawKittyHero(400,247,1.02,frame+20);
+ ctx.fillStyle='#fff';ctx.font='bold 18px monospace';ctx.fillText('KITTY SAVED THE WORLD',W/2,344);
+ ctx.fillStyle='#ffd7e5';ctx.font='bold 15px monospace';ctx.fillText('5 MAPS CLEARED   •   DEMONS DEFEATED: '+score,W/2,372);
+ ctx.fillStyle='#ffb5ce';ctx.font='bold 12px monospace';ctx.fillText('THANK YOU FOR PLAYING  //  DOOMDOOM VER 1.3.0',W/2,402);
+ ctx.fillStyle='#fff0f5';ctx.font='bold 14px system-ui';ctx.fillText('PRESS START TO PLAY AGAIN',W/2,430);
+ ctx.textAlign='left';
+}
 function advanceLevel(){
  if(levelComplete||!running)return;levelComplete=true;
- if(levelIndex===levels.length-1){gameWon=true;running=false;render();ctx.fillStyle='rgba(0,0,0,.82)';ctx.fillRect(0,0,W,H);ctx.textAlign='center';ctx.fillStyle='#ff80b2';ctx.font='bold 52px system-ui';ctx.fillText('HELL CONQUERED!',W/2,H/2-22);ctx.fillStyle='#fff';ctx.font='bold 22px monospace';ctx.fillText('KITTY SAVED THE WORLD  •  KILLS '+score,W/2,H/2+22);ctx.font='bold 16px monospace';ctx.fillText('THE END  //  PRESS START TO PLAY AGAIN',W/2,H/2+62);ctx.textAlign='left';return}
+ if(levelIndex===levels.length-1){gameWon=true;running=false;drawEnding();return}
  levelIndex++;startLevel();hud();
 }
 
