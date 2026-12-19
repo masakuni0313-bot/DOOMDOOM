@@ -22,44 +22,79 @@
 const canvas=document.getElementById('game'),ctx=canvas.getContext('2d'),W=canvas.width,H=canvas.height;
 const map=["1111111111111111","1000000000000001","1011100111011101","1000100000010001","1110101111010111","1000001000010001","1011001001110101","1000000000000001","1011110111101101","1000010000100001","1111011100101101","1000000000000001","1011101110111101","1000000000000001","1111111111111111"];
 const tile=64,worldW=map[0].length,worldH=map.length;
-let player,monsters,keys={},zbuf=new Float32Array(W),score=0,hp=3,frame=0,running=false,shotFlash=0,damageFlash=0,fireCooldown=0,mouseLocked=false;
+let player,monsters,appleShots=[],sparks=[],keys={},zbuf=new Float32Array(W),score=0,hp=3,frame=0,running=false,shotFlash=0,damageFlash=0,fireCooldown=0,mouseLocked=false;
 const hpEl=document.getElementById('hp'),scoreEl=document.getElementById('score');
 const wallAt=(x,y)=>{let mx=Math.floor(x/tile),my=Math.floor(y/tile);return my<0||my>=worldH||mx<0||mx>=worldW||map[my][mx]==='1'};
-function reset(){player={x:1.7*tile,y:1.7*tile,a:0.15};monsters=[];score=0;hp=3;frame=0;running=true;shotFlash=0;damageFlash=0;fireCooldown=0;for(let i=0;i<7;i++)spawnMonster();hud();render();requestAnimationFrame(loop)}
+function reset(){player={x:1.7*tile,y:1.7*tile,a:0.15};monsters=[];appleShots=[];sparks=[];score=0;hp=3;frame=0;running=true;shotFlash=0;damageFlash=0;fireCooldown=0;for(let i=0;i<7;i++)spawnMonster();hud();render();requestAnimationFrame(loop)}
 function hud(){hpEl.textContent='♥'.repeat(hp)+'♡'.repeat(3-hp);scoreEl.textContent='KILLS '+String(score).padStart(3,'0')}
-function spawnMonster(){let x,y,n=0;do{x=(2+Math.random()*(worldW-4))*tile;y=(2+Math.random()*(worldH-4))*tile;n++}while((wallAt(x,y)||Math.hypot(x-player.x,y-player.y)<180)&&n<100);if(!wallAt(x,y))monsters.push({x,y,hp:1,alive:true,phase:Math.random()*6})}
+function spawnMonster(){let x,y,n=0;do{x=(2+Math.random()*(worldW-4))*tile;y=(2+Math.random()*(worldH-4))*tile;n++}while((wallAt(x,y)||Math.hypot(x-player.x,y-player.y)<180)&&n<100);if(!wallAt(x,y))monsters.push({x,y,hp:2,alive:true,phase:Math.random()*6,r:23})}
 function cast(angle){let sin=Math.sin(angle),cos=Math.cos(angle);let d=0,hit=false,side=0;while(d<1100&&!hit){d+=3;let x=player.x+cos*d,y=player.y+sin*d;if(wallAt(x,y)){hit=true;side=Math.abs((x%tile)-tile/2)>Math.abs((y%tile)-tile/2)?0:1}}return {d,side}}
 function drawWalls(){ctx.fillStyle='#27151a';ctx.fillRect(0,0,W,H/2);ctx.fillStyle='#39242a';ctx.fillRect(0,H/2,W,H/2);
 for(let x=0;x<W;x++){let a=player.a+(x/W-.5)*1.12;let hit=cast(a),d=Math.max(1,hit.d*Math.cos(a-player.a));zbuf[x]=d;let h=Math.min(H, tile*H/d*0.9),top=(H-h)/2;let shade=Math.max(.18,1-d/850)*(hit.side?.72:1);let band=Math.floor((x/9+frame/8)%2);let r=Math.floor((hit.side?100:145)*shade),g=Math.floor((hit.side?35:48)*shade),b=Math.floor((hit.side?52:64)*shade);ctx.fillStyle='rgb('+r+','+g+','+b+')';ctx.fillRect(x,top,1,h);if(band===0&&h>35){ctx.fillStyle='rgba(255,150,180,'+(.08*shade)+')';ctx.fillRect(x,top+h*.18,1,2);ctx.fillRect(x,top+h*.78,1,2)}}
 }
-function drawMonster(m){if(!m.alive)return;let dx=m.x-player.x,dy=m.y-player.y,dist=Math.hypot(dx,dy),angle=Math.atan2(dy,dx)-player.a;while(angle>Math.PI)angle-=Math.PI*2;while(angle< -Math.PI)angle+=Math.PI*2;if(Math.abs(angle)>0.8||dist<10)return;let sx=(.5+angle/1.12)*W,size=Math.min(260,tile*H/dist*.9),sy=H/2-size*.45;if(zbuf[Math.max(0,Math.min(W-1,Math.floor(sx)))]<dist*.85)return;
-ctx.save();ctx.translate(sx,sy+Math.sin(frame*.08+m.phase)*3);ctx.scale(size/90,size/90);
-ctx.fillStyle='#351017';ctx.fillRect(-30,-4,60,54);ctx.fillStyle='#a52b43';ctx.fillRect(-25,-10,50,50);ctx.fillStyle='#d94b60';ctx.fillRect(-20,-20,40,43);ctx.fillStyle='#f5c2c5';ctx.fillRect(-25,-31,13,19);ctx.fillRect(12,-31,13,19);ctx.fillStyle='#ffdb68';ctx.fillRect(-15,-8,9,9);ctx.fillRect(7,-8,9,9);ctx.fillStyle='#23080d';ctx.fillRect(-12,-5,4,5);ctx.fillRect(10,-5,4,5);ctx.fillStyle='#5b0e28';ctx.fillRect(-8,13,16,5);ctx.fillStyle='#fff';ctx.fillRect(-20,27,12,7);ctx.fillRect(8,27,12,7);ctx.restore();
+function drawMonster(m){if(!m.alive)return;let dx=m.x-player.x,dy=m.y-player.y,dist=Math.hypot(dx,dy),angle=Math.atan2(dy,dx)-player.a;while(angle>Math.PI)angle-=Math.PI*2;while(angle< -Math.PI)angle+=Math.PI*2;if(Math.abs(angle)>0.92||dist<10)return;let sx=(.5+angle/1.12)*W,size=Math.min(330,tile*H/dist*1.12),sy=H/2-size*.48;if(zbuf[Math.max(0,Math.min(W-1,Math.floor(sx)))]<dist*.82)return;
+ctx.save();ctx.translate(sx,sy+Math.sin(frame*.11+m.phase)*5);ctx.scale(size/120,size/120);
+// huge hunched shoulders and clawed arms
+ctx.fillStyle='#16070b';ctx.fillRect(-57,4,114,90);ctx.fillRect(-75,15,28,55);ctx.fillRect(47,15,28,55);
+ctx.fillStyle='#54101e';ctx.fillRect(-68,10,34,52);ctx.fillRect(34,10,34,52);ctx.fillStyle='#a52239';ctx.fillRect(-54,-2,108,84);
+ctx.fillStyle='#d43a4c';ctx.fillRect(-36,-26,72,77);ctx.fillStyle='#7d1429';ctx.fillRect(-27,-37,54,20);
+// horns, ridges and ears
+ctx.fillStyle='#d9b2a1';ctx.fillRect(-39,-57,13,30);ctx.fillRect(26,-57,13,30);ctx.fillRect(-43,-65,10,15);ctx.fillRect(33,-65,10,15);
+ctx.fillStyle='#8d1b31';ctx.fillRect(-24,-48,12,19);ctx.fillRect(12,-48,12,19);
+// glowing eyes
+ctx.fillStyle='#ffb72e';ctx.fillRect(-25,-19,17,13);ctx.fillRect(8,-19,17,13);ctx.fillStyle='#fff4b0';ctx.fillRect(-20,-17,6,8);ctx.fillRect(13,-17,6,8);
+ctx.fillStyle='#26060e';ctx.fillRect(-15,3,30,22);ctx.fillStyle='#fff0dc';ctx.fillRect(-13,3,8,13);ctx.fillRect(5,3,8,13);ctx.fillRect(-4,18,8,8);
+// chest armor and molten core
+ctx.fillStyle='#4a0b1c';ctx.fillRect(-25,35,50,32);ctx.fillStyle='#ff5a35';ctx.fillRect(-10,40,20,19);ctx.fillStyle='#ffd36a';ctx.fillRect(-5,44,10,10);
+// long claws
+ctx.fillStyle='#d9b2a1';for(let i=0;i<3;i++){ctx.fillRect(-69+i*9,56,5,18+i%2*6);ctx.fillRect(48+i*8,56,5,18+(i+1)%2*6)}
+ctx.fillStyle='#220711';ctx.fillRect(-34,75,24,18);ctx.fillRect(10,75,24,18);ctx.fillStyle='#ff5a70';ctx.fillRect(-28,88,12,5);ctx.fillRect(16,88,12,5);
+ctx.restore();
 }
-function drawGun(){ctx.save();let bob=Math.sin(frame*.16)*5,step=Math.sin(frame*.22)*3,blink=(frame%173<5);ctx.translate(W/2,H-12+bob);ctx.fillStyle='#f6c6d9';ctx.fillRect(-49,-78,98,100);ctx.fillStyle='#fff';ctx.fillRect(-42,-103,84,38);ctx.fillStyle='#ff7eae';ctx.fillRect(-46,-112,27,20);ctx.fillRect(19,-112,27,20);ctx.fillStyle='#ffc6dc';ctx.fillRect(-37,-96,74,55);ctx.fillStyle='#fff';ctx.fillRect(-39,-116,20,20);ctx.fillRect(19,-116,20,20);ctx.fillStyle='#ffcfdf';ctx.fillRect(-34,-113,9,13);ctx.fillRect(23,-113,9,13);ctx.fillStyle='#ff287d';ctx.fillRect(25,-114,18,11);ctx.fillRect(20,-110,9,8);ctx.fillRect(39,-110,9,8);ctx.fillStyle='#222';if(!blink){ctx.fillRect(-18,-83,6,9);ctx.fillRect(13,-83,6,9)}else{ctx.fillRect(-19,-80,8,2);ctx.fillRect(12,-80,8,2)}ctx.fillStyle='#e6b62e';ctx.fillRect(-4,-74,10,6);ctx.fillStyle='#ff9abf';ctx.fillRect(-53,-43+step,18,38);ctx.fillRect(35,-43-step,18,38);ctx.fillStyle='#fff';ctx.fillRect(-51,-11+step,17,7);ctx.fillRect(35,-11-step,17,7);ctx.fillStyle='#b51d51';ctx.fillRect(-17,-30,34,30);ctx.fillStyle='#777';ctx.fillRect(-8,-56,16,35);ctx.fillStyle='#ffcc55';ctx.fillRect(-5,-62,10,8);if(shotFlash>0){ctx.fillStyle='#fff4a8';ctx.beginPath();ctx.arc(0,-137,22+Math.random()*8,0,Math.PI*2);ctx.fill();shotFlash--}ctx.restore()}
-function drawKittyHero(x,y,s,anim){ctx.save();ctx.translate(x,y+Math.sin(anim*.12)*5);ctx.scale(s,s);let blink=anim%151<5,step=Math.sin(anim*.2)*4;
-ctx.fillStyle='#f8d9e5';ctx.fillRect(-33,-4,66,66);ctx.fillStyle='#fff';ctx.fillRect(-30,-40,60,55);ctx.fillRect(-34,-58,18,23);ctx.fillRect(16,-58,18,23);ctx.fillStyle='#ffcddd';ctx.fillRect(-29,-55,9,15);ctx.fillRect(20,-55,9,15);ctx.fillStyle='#ff287d';ctx.fillRect(25,-59,23,13);ctx.fillRect(19,-54,11,10);ctx.fillRect(43,-54,11,10);ctx.fillStyle='#222';if(!blink){ctx.fillRect(-16,-24,6,10);ctx.fillRect(10,-24,6,10)}else{ctx.fillRect(-17,-20,8,2);ctx.fillRect(9,-20,8,2)}ctx.fillStyle='#e6b62e';ctx.fillRect(-3,-13,8,6);ctx.fillStyle='#ffb5d0';ctx.fillRect(-48,0+step,17,30);ctx.fillRect(31,0-step,17,30);ctx.fillStyle='#fff';ctx.fillRect(-49,25+step,18,8);ctx.fillRect(31,25-step,18,8);ctx.fillStyle='#b51d51';ctx.fillRect(-22,47,17,8);ctx.fillRect(7,47,17,8);ctx.restore()}
-function drawTitleScreen(){ctx.fillStyle='#18080d';ctx.fillRect(0,0,W,H);for(let i=0;i<18;i++){ctx.fillStyle=i%2?'#42101f':'#2b0b16';ctx.fillRect(i*48,0,24,H)}ctx.fillStyle='#090609';ctx.fillRect(24,18,W-48,H-36);ctx.strokeStyle='#ff6b9f';ctx.lineWidth=5;ctx.strokeRect(30,24,W-60,H-48);ctx.strokeStyle='#ffc0d6';ctx.lineWidth=1;ctx.strokeRect(39,33,W-78,H-66);
-ctx.textAlign='center';ctx.shadowColor='#ff286e';ctx.shadowBlur=18;ctx.fillStyle='#fff0f5';ctx.font='italic 900 76px system-ui';ctx.fillText('DOOMDOOM',W/2,108);ctx.shadowBlur=0;ctx.fillStyle='#ff79ad';ctx.font='bold 20px monospace';ctx.fillText('HELLO KITTY IN PINK HELL',W/2,137);
-ctx.fillStyle='#ffb5ce';ctx.font='bold 13px monospace';ctx.fillText('THE CUTEST NIGHTMARE • SPECIAL CARTRIDGE EDITION',W/2,163);
-ctx.fillStyle='#6d152f';ctx.fillRect(62,188,676,190);ctx.fillStyle='#a52a4a';ctx.fillRect(70,196,660,174);ctx.fillStyle='#250a13';ctx.fillRect(78,204,644,158);
-for(let i=0;i<5;i++){ctx.fillStyle='rgba(255,70,120,.16)';ctx.fillRect(88+i*130,210,70,145)}
-// distant hell silhouettes
-ctx.fillStyle='#16070c';for(let i=0;i<7;i++){let x=110+i*96;ctx.fillRect(x-18,285,36,70);ctx.fillRect(x-25,265,50,30);ctx.fillRect(x-23,251,12,20);ctx.fillRect(x+11,251,12,20);ctx.fillStyle='#ffb84d';ctx.fillRect(x-14,276,7,6);ctx.fillRect(x+7,276,7,6);ctx.fillStyle='#16070c'}
-drawKittyHero(W/2,300,1.45,frame);
-ctx.fillStyle='#fff';ctx.font='bold 15px monospace';ctx.fillText('UAC OUTPOST 09  //  MISSION: SURVIVE',W/2,352);
-ctx.fillStyle='#ffd9e6';ctx.font='bold 16px system-ui';ctx.fillText('PRESS START TO ENTER HELL',W/2,411);
-ctx.fillStyle='#ff75a9';ctx.font='bold 12px monospace';ctx.fillText('16-BIT NIGHTMARE • 1 PLAYER • NO REFUNDS',W/2,433);
-ctx.textAlign='left';}
+function drawApple(a){let dx=a.x-player.x,dy=a.y-player.y,dist=Math.hypot(dx,dy),ang=Math.atan2(dy,dx)-player.a;while(ang>Math.PI)ang-=Math.PI*2;while(ang< -Math.PI)ang+=Math.PI*2;if(Math.abs(ang)>.8||dist<5)return;let sx=(.5+ang/1.12)*W,sy=H/2+Math.sin(ang)*H*.45,size=Math.max(5,Math.min(46, tile*H/dist*.18));if(zbuf[Math.max(0,Math.min(W-1,Math.floor(sx)))]<dist)return;
+ctx.save();ctx.translate(sx,sy);ctx.rotate(a.spin);ctx.shadowColor='#ff244f';ctx.shadowBlur=16;ctx.fillStyle='#f51e43';ctx.beginPath();ctx.arc(-size*.22,0,size*.38,0,Math.PI*2);ctx.arc(size*.22,0,size*.38,0,Math.PI*2);ctx.fill();ctx.fillStyle='#b80c2e';ctx.beginPath();ctx.moveTo(-size*.55,0);ctx.quadraticCurveTo(0,size*.72,size*.55,0);ctx.quadraticCurveTo(0,-size*.18,-size*.55,0);ctx.fill();ctx.shadowBlur=0;ctx.strokeStyle='#6c3b20';ctx.lineWidth=Math.max(1,size*.09);ctx.beginPath();ctx.moveTo(0,-size*.25);ctx.lineTo(size*.08,-size*.58);ctx.stroke();ctx.fillStyle='#73d34b';ctx.beginPath();ctx.ellipse(size*.24,-size*.48,size*.25,size*.12,-.5,0,Math.PI*2);ctx.fill();ctx.fillStyle='#fff';ctx.globalAlpha=.75;ctx.beginPath();ctx.arc(-size*.2,-size*.16,Math.max(1,size*.09),0,Math.PI*2);ctx.fill();ctx.restore();
+}
+function drawSparks(){for(const p of sparks){ctx.globalAlpha=Math.max(0,p.life/18);ctx.fillStyle=p.color;ctx.fillRect(p.x,p.y,p.size,p.size)}ctx.globalAlpha=1;}
+
+function drawGun(){ctx.save();let bob=Math.sin(frame*.16)*5,step=Math.sin(frame*.22)*3;ctx.translate(W/2+12,H-10+bob);ctx.rotate(-.06+Math.sin(frame*.2)*.015);ctx.fillStyle='#f6c6d9';ctx.fillRect(-39,-70,78,92);ctx.fillStyle='#fff';ctx.fillRect(-33,-90,66,28);ctx.fillStyle='#ff7eae';ctx.fillRect(-37,-98,23,17);ctx.fillRect(14,-98,23,17);ctx.fillStyle='#ffc6dc';ctx.fillRect(-28,-82,56,48);ctx.fillStyle='#ff287d';ctx.fillRect(20,-97,17,10);ctx.fillRect(16,-93,8,8);ctx.fillStyle='#b51d51';ctx.fillRect(-13,-25,26,26);ctx.fillStyle='#555';ctx.fillRect(-7,-56,14,34);ctx.fillStyle='#ffcc55';ctx.fillRect(-5,-61,10,7);ctx.fillStyle='#ff9abf';ctx.fillRect(-48,-34+step,17,32);ctx.fillRect(31,-34-step,17,32);if(shotFlash>0){ctx.fillStyle='#fff4a8';ctx.shadowColor='#ffb52e';ctx.shadowBlur=20;ctx.beginPath();ctx.arc(0,-130,25+Math.random()*10,0,Math.PI*2);ctx.fill();shotFlash--}ctx.restore()}
+
+function drawKittyHero(x,y,s,anim){ctx.save();ctx.translate(x+Math.sin(anim*.12)*3,y+Math.sin(anim*.12)*4);ctx.scale(s,s);let step=Math.sin(anim*.2)*5;
+// rear three-quarter view: Kitty is looking INTO the inferno, not posing for the box
+ctx.fillStyle='#171017';ctx.fillRect(-30,39,22,28+step);ctx.fillRect(8,39,22,28-step);ctx.fillStyle='#f4bfd3';ctx.fillRect(-32,57+step,26,10);ctx.fillRect(8,57-step,26,10);
+ctx.fillStyle='#b91c50';ctx.fillRect(-29,1,58,51);ctx.fillStyle='#f7c9da';ctx.fillRect(-35,-5,70,48);ctx.fillStyle='#fff';ctx.fillRect(-32,-16,64,45);
+// round head from behind, ears and iconic bow
+ctx.fillStyle='#fff';ctx.fillRect(-39,-43,18,29);ctx.fillRect(21,-43,18,29);ctx.fillRect(-34,-53,68,57);ctx.fillRect(-26,-60,52,15);
+ctx.fillStyle='#ffcadb';ctx.fillRect(-34,-38,9,17);ctx.fillRect(25,-38,9,17);
+ctx.fillStyle='#ff287d';ctx.fillRect(24,-55,25,16);ctx.fillRect(18,-50,12,12);ctx.fillRect(43,-50,12,12);ctx.fillStyle='#ff8eb6';ctx.fillRect(31,-52,10,9);
+// little backpack and blaster held forward
+ctx.fillStyle='#8b1740';ctx.fillRect(-42,5,16,30);ctx.fillStyle='#f6dce6';ctx.fillRect(-39,9,10,19);
+ctx.save();ctx.translate(30,13);ctx.rotate(-.28);ctx.fillStyle='#777';ctx.fillRect(0,-8,39,15);ctx.fillStyle='#ff6c9f';ctx.fillRect(24,-11,17,21);ctx.fillStyle='#f4d8e3';ctx.fillRect(7,-5,16,9);ctx.fillStyle='#ffdf6d';ctx.fillRect(38,-4,8,7);ctx.restore();
+// arm swing
+ctx.fillStyle='#fff';ctx.fillRect(-48,9+step,15,26);ctx.fillRect(29,5-step,15,24);ctx.fillStyle='#ffb7d0';ctx.fillRect(-49,29+step,16,8);ctx.fillRect(29,24-step,16,8);
+ctx.restore();}
+
+function drawTitleScreen(){ctx.fillStyle='#13060b';ctx.fillRect(0,0,W,H);for(let i=0;i<22;i++){ctx.fillStyle=i%2?'#4b1022':'#270913';ctx.fillRect(i*38,0,18,H)}ctx.fillStyle='#090609';ctx.fillRect(24,18,W-48,H-36);ctx.strokeStyle='#ff6b9f';ctx.lineWidth=5;ctx.strokeRect(30,24,W-60,H-48);ctx.strokeStyle='#ffc0d6';ctx.lineWidth=1;ctx.strokeRect(39,33,W-78,H-66);
+ctx.textAlign='center';ctx.shadowColor='#ff286e';ctx.shadowBlur=18;ctx.fillStyle='#fff0f5';ctx.font='italic 900 76px system-ui';ctx.fillText('DOOMDOOM',W/2,108);ctx.shadowBlur=0;ctx.fillStyle='#ff79ad';ctx.font='bold 20px monospace';ctx.fillText('HELLO KITTY IN PINK HELL',W/2,137);ctx.fillStyle='#ffb5ce';ctx.font='bold 13px monospace';ctx.fillText('THE CUTEST NIGHTMARE • SPECIAL CARTRIDGE EDITION',W/2,163);
+ctx.fillStyle='#5a1028';ctx.fillRect(62,188,676,190);ctx.fillStyle='#a52a4a';ctx.fillRect(70,196,660,174);ctx.fillStyle='#17070d';ctx.fillRect(78,204,644,158);
+// lava-lit fortress, fire and a towering boss at the far end
+for(let i=0;i<8;i++){let x=95+i*86;ctx.fillStyle='#41101c';ctx.fillRect(x,220,35,132);ctx.fillStyle='#ff572f';ctx.fillRect(x+8,306+Math.sin(frame*.12+i)*5,5,28);ctx.fillRect(x+22,287+Math.cos(frame*.1+i)*7,5,42)}
+ctx.fillStyle='#220711';ctx.fillRect(510,246,130,108);ctx.fillRect(530,220,90,50);ctx.fillStyle='#9d1b31';ctx.fillRect(535,235,80,90);ctx.fillStyle='#ffb72e';ctx.fillRect(550,260,15,12);ctx.fillRect(588,260,15,12);ctx.fillStyle='#e8b49f';ctx.fillRect(532,214,18,30);ctx.fillRect(604,214,18,30);
+drawKittyHero(310,298,1.45,frame);
+ctx.fillStyle='rgba(255,74,110,.15)';ctx.fillRect(90,342,620,12);
+ctx.fillStyle='#fff';ctx.font='bold 15px monospace';ctx.fillText('UAC OUTPOST 09  //  MISSION: SURVIVE',W/2,352);ctx.fillStyle='#ffd9e6';ctx.font='bold 16px system-ui';ctx.fillText('PRESS START TO ENTER HELL',W/2,411);ctx.fillStyle='#ff75a9';ctx.font='bold 12px monospace';ctx.fillText('16-BIT NIGHTMARE • 1 PLAYER • NO REFUNDS',W/2,433);ctx.textAlign='left';}
+
 function titleLoop(){if(running)return;frame++;drawTitleScreen();requestAnimationFrame(titleLoop)}
-function render(){drawWalls();monsters.slice().sort((a,b)=>Math.hypot(b.x-player.x,b.y-player.y)-Math.hypot(a.x-player.x,a.y-player.y)).forEach(drawMonster);drawGun();if(damageFlash>0){ctx.fillStyle='rgba(255,0,50,'+(damageFlash/22*.24)+')';ctx.fillRect(0,0,W,H);damageFlash--}
-ctx.fillStyle='#ffe4ed';ctx.font='bold 14px monospace';ctx.fillText('KITTY // UAC OUTPOST 09',14,22);ctx.fillStyle='#ff9cbd';ctx.fillText('X '+Math.floor(player.x/tile)+'  Y '+Math.floor(player.y/tile),14,H-14);
-}
-function shoot(){if(!running||fireCooldown>0)return;fireCooldown=13;shotFlash=5;let target=null,best=.11;for(let m of monsters){if(!m.alive)continue;let a=Math.atan2(m.y-player.y,m.x-player.x)-player.a;while(a>Math.PI)a-=2*Math.PI;while(a< -Math.PI)a+=2*Math.PI;let d=Math.hypot(m.x-player.x,m.y-player.y);if(Math.abs(a)<best&&d<620){let wall=cast(player.a+a);if(wall.d>d-15){target=m;best=Math.abs(a)}}}if(target){target.hp--;if(target.hp<=0){target.alive=false;score++;hud();if(score%4===0)spawnMonster()}}}
+function render(){drawWalls();monsters.slice().sort((a,b)=>Math.hypot(b.x-player.x,b.y-player.y)-Math.hypot(a.x-player.x,a.y-player.y)).forEach(drawMonster);appleShots.forEach(drawApple);drawSparks();drawGun();if(damageFlash>0){ctx.fillStyle='rgba(255,0,50,'+(damageFlash/22*.24)+')';ctx.fillRect(0,0,W,H);damageFlash--}ctx.fillStyle='#ffe4ed';ctx.font='bold 14px monospace';ctx.fillText('KITTY // UAC OUTPOST 09',14,22);ctx.fillStyle='#ff9cbd';ctx.fillText('X '+Math.floor(player.x/tile)+'  Y '+Math.floor(player.y/tile),14,H-14);}
+
+function shoot(){if(!running||fireCooldown>0)return;fireCooldown=13;shotFlash=5;appleShots.push({x:player.x+Math.cos(player.a)*28,y:player.y+Math.sin(player.a)*28,vx:Math.cos(player.a)*15,vy:Math.sin(player.a)*15,life:52,spin:0});}
+function burst(x,y){let a=Math.atan2(y-player.y,x-player.x)-player.a;let d=Math.hypot(x-player.x,y-player.y),sx=(.5+a/1.12)*W,sy=H/2+Math.sin(a)*H*.45;for(let i=0;i<14;i++)sparks.push({x:sx+(Math.random()-.5)*34,y:sy+(Math.random()-.5)*34,vx:(Math.random()-.5)*7,vy:(Math.random()-.5)*7,life:18,size:2+Math.random()*5,color:i%3?'#ffad36':'#ff477a'});}
+function updateProjectiles(){for(let i=appleShots.length-1;i>=0;i--){let a=appleShots[i];a.x+=a.vx;a.y+=a.vy;a.life--;a.spin+=.22;if(wallAt(a.x,a.y)||a.life<=0){appleShots.splice(i,1);continue}let hit=null;for(let m of monsters){if(m.alive&&Math.hypot(m.x-a.x,m.y-a.y)<m.r+14){hit=m;break}}if(hit){burst(hit.x,hit.y);hit.hp--;appleShots.splice(i,1);if(hit.hp<=0){hit.alive=false;score++;hud();if(score%4===0)spawnMonster()}}}
+for(let i=sparks.length-1;i>=0;i--){let p=sparks[i];p.x+=p.vx;p.y+=p.vy;p.vx*=.94;p.vy*=.94;p.life--;if(p.life<=0)sparks.splice(i,1)}}
+
 function move(){let speed=keys.Shift?3.5:2.25,rot=0;if(keys.ArrowLeft||keys.q)rot-=.055;if(keys.ArrowRight||keys.e)rot+=.055;player.a+=rot;let forward=(keys.w||keys.W||keys.ArrowUp?1:0)-(keys.s||keys.S||keys.ArrowDown?1:0),strafe=(keys.d||keys.D?1:0)-(keys.a||keys.A?1:0);let vx=Math.cos(player.a)*forward*speed+Math.cos(player.a+Math.PI/2)*strafe*speed,vy=Math.sin(player.a)*forward*speed+Math.sin(player.a+Math.PI/2)*strafe*speed;if(!wallAt(player.x+vx+Math.sign(vx)*12,player.y))player.x+=vx;if(!wallAt(player.x,player.y+vy+Math.sign(vy)*12))player.y+=vy;
 for(let m of monsters){if(!m.alive)continue;let dx=player.x-m.x,dy=player.y-m.y,d=Math.hypot(dx,dy);if(d<360&&d>34){let nx=m.x+dx/d*.65,ny=m.y+dy/d*.65;if(!wallAt(nx,ny)){m.x=nx;m.y=ny}}if(d<39&&frame%40===0){hp--;damageFlash=22;hud();if(hp<=0)endGame()}}
 }
-function loop(){if(!running)return;frame++;if(fireCooldown>0)fireCooldown--;move();render();requestAnimationFrame(loop)}
+function loop(){if(!running)return;frame++;if(fireCooldown>0)fireCooldown--;move();updateProjectiles();render();requestAnimationFrame(loop)}
 function endGame(){running=false;render();ctx.fillStyle='rgba(0,0,0,.78)';ctx.fillRect(0,0,W,H);ctx.textAlign='center';ctx.fillStyle='#ff75aa';ctx.font='bold 48px system-ui';ctx.fillText('YOU DIED',W/2,H/2-12);ctx.fillStyle='#fff';ctx.font='bold 20px system-ui';ctx.fillText('KITTY KILLS: '+score+'  •  STARTで再挑戦',W/2,H/2+30);ctx.textAlign='left'}
 document.addEventListener('keydown',e=>{keys[e.key]=true;if(e.key===' '){e.preventDefault();shoot()}});document.addEventListener('keyup',e=>keys[e.key]=false);
 canvas.addEventListener('click',()=>{if(!running)return;shoot();if(canvas.requestPointerLock)canvas.requestPointerLock()});
