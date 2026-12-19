@@ -2,52 +2,59 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>DOOM with HELLO KITTY — 378 MEGS</title>
+<title>DOOMDOOM: HELLO KITTY IN HELL</title>
 <style>
-:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#10070c;color:#ffe9f2;font-family:system-ui,sans-serif;display:grid;place-items:center;min-height:100vh;padding:16px}
-main{width:min(100%,960px)}header{text-align:center;margin-bottom:10px}h1{font-size:clamp(24px,5vw,44px);margin:0;color:#ff6aa8;text-shadow:0 0 18px #f04}header p{margin:4px;color:#ffcfdf}.panel{background:#1d1018;border:2px solid #a82b58;border-radius:14px;padding:10px;box-shadow:0 0 35px #7c123855}
-canvas{display:block;width:100%;height:auto;background:#180c10;border-radius:8px;image-rendering:pixelated;border:1px solid #6e2944}
-.hud{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:8px 2px;font-weight:800;color:#ffd6e5}.help{text-align:center;color:#e8aabe;font-size:13px}.controls{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:8px}.controls button,.start{background:#a51d51;color:white;border:1px solid #ff9bc1;border-radius:9px;padding:10px 15px;font-weight:800;font-size:15px}.controls button:active,.start:active{transform:translateY(2px);background:#e53c7c}.start{display:block;margin:10px auto 0;background:#e52c72}.touch{display:none}@media(max-width:650px){.touch{display:flex}.help .desktop{display:none}}
+:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#10070a;color:#ffe7ef;font-family:system-ui,sans-serif;min-height:100vh;display:grid;place-items:center;padding:12px}main{width:min(100%,1000px)}header{text-align:center;margin:0 0 10px}h1{font-size:clamp(25px,5vw,44px);margin:0;color:#ff6aa8;text-shadow:0 0 16px #e21b58}header p{margin:3px;color:#ffc2d7}.panel{background:#1b1015;border:2px solid #9b2851;border-radius:12px;padding:9px;box-shadow:0 0 30px #8d174044}.hud{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:3px 2px 8px;font-weight:900;color:#ffd7e5}canvas{width:100%;height:auto;display:block;background:#160b0d;border:1px solid #713047;border-radius:5px;image-rendering:pixelated}.help{text-align:center;color:#e7aabd;font-size:13px;margin:8px 0}.controls{display:flex;justify-content:center;gap:7px;flex-wrap:wrap}.controls button,.start{background:#a51d51;color:#fff;border:1px solid #ff9bc1;border-radius:8px;padding:10px 14px;font-weight:900;font-size:15px}.start{display:block;margin:9px auto 0;background:#e52c72}.touch{display:none}@media(max-width:650px){.touch{display:flex}.desktop{display:none}.controls button{padding:12px 13px}}
 </style>
 </head>
 <body><main>
-<header><h1>DOOM <span style="color:white">WITH</span> HELLO KITTY</h1><p>378 MEGS • かわいいは正義。火力はもっと正義。</p></header>
+<header><h1>DOOMDOOM <span style="color:#fff">×</span> HELLO KITTY</h1><p>WELCOME TO PINK HELL • かわいい顔して地獄行き。</p></header>
 <section class="panel">
-<div class="hud"><span id="hp">♥♥♥</span><span id="score">SCORE 0000</span><span id="ammo">APPLE BLASTER ∞</span></div>
-<canvas id="game" width="800" height="480" aria-label="Kitty versus demons mini game"></canvas>
-<div class="help"><span class="desktop">移動：WASD / 矢印キー　・　照準：マウス　・　発射：クリック / Space</span><span class="touch">スマホ：画面をドラッグして移動、タップで発射</span></div>
-<div class="controls touch"><button data-key="ArrowLeft">◀</button><button data-key="ArrowUp">▲</button><button data-key="ArrowDown">▼</button><button data-key="ArrowRight">▶</button><button id="fire">🍎 FIRE</button></div>
-<button class="start" id="restart">START / RESTART</button>
-</section><p class="help">MISSION: 悪魔をかわして、りんご弾で地獄をピンクに染めよう！</p>
+<div class="hud"><span id="hp">♥♥♥</span><span id="score">KILLS 000</span><span id="weapon">WEAPON: APPLE BLASTER</span></div>
+<canvas id="game" width="800" height="450" aria-label="First person retro demon shooter"></canvas>
+<div class="help"><span class="desktop">WASD：移動　マウス：見回す　クリック / Space：りんご発射　Shift：ダッシュ</span><span class="touch">スマホ：下のボタンで移動・旋回・発射</span></div>
+<div class="controls touch"><button data-key="ArrowLeft">↶</button><button data-key="w">▲</button><button data-key="s">▼</button><button data-key="ArrowRight">↷</button><button id="fire">🍎 FIRE</button></div>
+<button class="start" id="start">START / RESTART</button>
+</section><p class="help">MISSION: 地獄の基地を突破し、悪魔どもをピンク色の灰にしろ！</p>
 </main>
 <script>
-(()=>{const c=document.getElementById('game'),ctx=c.getContext('2d'),W=c.width,H=c.height;
-let kitty,shots,enemies,score,hp,frame,running,keys={},mouse={x:600,y:240},lastShot=0;
+(()=> {
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d'),W=canvas.width,H=canvas.height;
+const map=["1111111111111111","1000000000000001","1011100111011101","1000100000010001","1110101111010111","1000001000010001","1011001001110101","1000000000000001","1011110111101101","1000010000100001","1111011100101101","1000000000000001","1011101110111101","1000000000000001","1111111111111111"];
+const tile=64,worldW=map[0].length,worldH=map.length;
+let player,monsters,keys={},zbuf=new Float32Array(W),score=0,hp=3,frame=0,running=false,shotFlash=0,damageFlash=0,fireCooldown=0,mouseLocked=false;
 const hpEl=document.getElementById('hp'),scoreEl=document.getElementById('score');
-function reset(){kitty={x:W/2,y:H/2,r:19,speed:3.5,inv:0};shots=[];enemies=[];score=0;hp=3;frame=0;running=true;lastShot=0;updateHud()}
-function updateHud(){hpEl.textContent='♥'.repeat(hp)+'♡'.repeat(3-hp);scoreEl.textContent='SCORE '+String(score).padStart(4,'0')}
-function spawn(){let side=Math.floor(Math.random()*4),x=side===0?0:side===1?W:Math.random()*W,y=side===2?0:side===3?H:Math.random()*H;enemies.push({x,y,r:15+Math.random()*5,s:0.75+Math.random()*.55,h:1+Math.floor(score/100)})}
-function drawKitty(x,y){ctx.save();ctx.translate(x,y);
-ctx.fillStyle='#f3a0c4';ctx.fillRect(-14,8,28,17);ctx.fillStyle='#ffb9d5';ctx.fillRect(-18,-13,36,29);ctx.fillStyle='#fff7f8';ctx.fillRect(-15,-19,30,31);ctx.fillStyle='#fff';ctx.fillRect(-19,-28,10,13);ctx.fillRect(9,-28,10,13);ctx.fillStyle='#ffcfdf';ctx.fillRect(-16,-27,5,9);ctx.fillRect(11,-27,5,9);
-ctx.fillStyle='#222';ctx.fillRect(-9,-10,3,6);ctx.fillRect(6,-10,3,6);ctx.fillStyle='#e8b72c';ctx.fillRect(-2,-4,5,4);
-ctx.fillStyle='#ff287d';ctx.fillRect(9,-27,9,7);ctx.fillRect(5,-24,6,5);ctx.fillRect(15,-24,6,5);
-ctx.fillStyle='#c91c58';ctx.fillRect(-19,5,8,14);ctx.fillRect(11,5,8,14);ctx.fillStyle='#fff';ctx.fillRect(-13,14,9,5);ctx.fillRect(5,14,9,5);ctx.restore()}
-function drawDemon(e){ctx.save();ctx.translate(e.x,e.y);ctx.fillStyle='#7d293b';ctx.fillRect(-13,-11,26,24);ctx.fillStyle='#d64b4e';ctx.fillRect(-17,-8,34,18);ctx.fillStyle='#ffdb68';ctx.fillRect(-9,-4,5,4);ctx.fillRect(5,-4,5,4);ctx.fillStyle='#ff8a9b';ctx.fillRect(-10,9,6,7);ctx.fillRect(5,9,6,7);ctx.fillStyle='#e4b1a2';ctx.fillRect(-15,-18,6,9);ctx.fillRect(9,-18,6,9);ctx.restore()}
-function shoot(){if(!running||frame-lastShot<12)return;lastShot=frame;let a=Math.atan2(mouse.y-kitty.y,mouse.x-kitty.x);shots.push({x:kitty.x,y:kitty.y,vx:Math.cos(a)*7,vy:Math.sin(a)*7,r:6})}
-function tick(){if(!running)return;frame++;if(frame%75===0)spawn();let dx=(keys.ArrowRight||keys.d?1:0)-(keys.ArrowLeft||keys.a?1:0),dy=(keys.ArrowDown||keys.s?1:0)-(keys.ArrowUp||keys.w?1:0);let m=Math.hypot(dx,dy)||1;kitty.x=Math.max(20,Math.min(W-20,kitty.x+dx/m*kitty.speed));kitty.y=Math.max(25,Math.min(H-20,kitty.y+dy/m*kitty.speed));if(kitty.inv>0)kitty.inv--;
-shots.forEach(b=>{b.x+=b.vx;b.y+=b.vy});shots=shots.filter(b=>b.x>-10&&b.x<W+10&&b.y>-10&&b.y<H+10);
-enemies.forEach(e=>{let a=Math.atan2(kitty.y-e.y,kitty.x-e.x);e.x+=Math.cos(a)*e.s;e.y+=Math.sin(a)*e.s;if(Math.hypot(kitty.x-e.x,kitty.y-e.y)<kitty.r+e.r&&kitty.inv===0){hp--;kitty.inv=70;updateHud();if(hp<=0)running=false}});
-for(let i=enemies.length-1;i>=0;i--){let e=enemies[i];for(let j=shots.length-1;j>=0;j--){let b=shots[j];if(Math.hypot(e.x-b.x,e.y-b.y)<e.r+b.r){shots.splice(j,1);e.h--;if(e.h<=0){enemies.splice(i,1);score+=10;updateHud()}break}}}
-render();if(running)requestAnimationFrame(tick);else{render();ctx.fillStyle='#000b';ctx.fillRect(0,0,W,H);ctx.textAlign='center';ctx.fillStyle='#ff80b5';ctx.font='bold 42px system-ui';ctx.fillText('GAME OVER',W/2,H/2);ctx.font='20px system-ui';ctx.fillStyle='white';ctx.fillText('SCORE '+score+' • RESTARTして再挑戦！',W/2,H/2+38)}}
-function render(){ctx.fillStyle='#1b0c13';ctx.fillRect(0,0,W,H);ctx.strokeStyle='#3c1b2a';ctx.lineWidth=2;for(let x=0;x<W;x+=40){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke()}for(let y=0;y<H;y+=40){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke()}ctx.fillStyle='#66233a';for(let i=0;i<12;i++)ctx.fillRect((i*73+frame*.2)%W,((i*41)%H),3,3);
-shots.forEach(b=>{ctx.fillStyle='#ff334f';ctx.beginPath();ctx.arc(b.x,b.y,b.r,0,Math.PI*2);ctx.fill();ctx.fillStyle='#ffe28a';ctx.fillRect(b.x-2,b.y-2,4,4)});enemies.forEach(drawDemon);if(kitty.inv%10<6)drawKitty(kitty.x,kitty.y)}
+const wallAt=(x,y)=>{let mx=Math.floor(x/tile),my=Math.floor(y/tile);return my<0||my>=worldH||mx<0||mx>=worldW||map[my][mx]==='1'};
+function reset(){player={x:1.7*tile,y:1.7*tile,a:0.15};monsters=[];score=0;hp=3;frame=0;running=true;shotFlash=0;damageFlash=0;fireCooldown=0;for(let i=0;i<7;i++)spawnMonster();hud();render();requestAnimationFrame(loop)}
+function hud(){hpEl.textContent='♥'.repeat(hp)+'♡'.repeat(3-hp);scoreEl.textContent='KILLS '+String(score).padStart(3,'0')}
+function spawnMonster(){let x,y,n=0;do{x=(2+Math.random()*(worldW-4))*tile;y=(2+Math.random()*(worldH-4))*tile;n++}while((wallAt(x,y)||Math.hypot(x-player.x,y-player.y)<180)&&n<100);if(!wallAt(x,y))monsters.push({x,y,hp:1,alive:true,phase:Math.random()*6})}
+function cast(angle){let sin=Math.sin(angle),cos=Math.cos(angle);let d=0,hit=false,side=0;while(d<1100&&!hit){d+=3;let x=player.x+cos*d,y=player.y+sin*d;if(wallAt(x,y)){hit=true;side=Math.abs((x%tile)-tile/2)>Math.abs((y%tile)-tile/2)?0:1}}return {d,side}}
+function drawWalls(){ctx.fillStyle='#27151a';ctx.fillRect(0,0,W,H/2);ctx.fillStyle='#39242a';ctx.fillRect(0,H/2,W,H/2);
+for(let x=0;x<W;x++){let a=player.a+(x/W-.5)*1.12;let hit=cast(a),d=Math.max(1,hit.d*Math.cos(a-player.a));zbuf[x]=d;let h=Math.min(H, tile*H/d*0.9),top=(H-h)/2;let shade=Math.max(.18,1-d/850)*(hit.side?.72:1);let band=Math.floor((x/9+frame/8)%2);let r=Math.floor((hit.side?100:145)*shade),g=Math.floor((hit.side?35:48)*shade),b=Math.floor((hit.side?52:64)*shade);ctx.fillStyle='rgb('+r+','+g+','+b+')';ctx.fillRect(x,top,1,h);if(band===0&&h>35){ctx.fillStyle='rgba(255,150,180,'+(.08*shade)+')';ctx.fillRect(x,top+h*.18,1,2);ctx.fillRect(x,top+h*.78,1,2)}}
+}
+function drawMonster(m){if(!m.alive)return;let dx=m.x-player.x,dy=m.y-player.y,dist=Math.hypot(dx,dy),angle=Math.atan2(dy,dx)-player.a;while(angle>Math.PI)angle-=Math.PI*2;while(angle< -Math.PI)angle+=Math.PI*2;if(Math.abs(angle)>0.8||dist<10)return;let sx=(.5+angle/1.12)*W,size=Math.min(260,tile*H/dist*.9),sy=H/2-size*.45;if(zbuf[Math.max(0,Math.min(W-1,Math.floor(sx)))]<dist*.85)return;
+ctx.save();ctx.translate(sx,sy+Math.sin(frame*.08+m.phase)*3);ctx.scale(size/90,size/90);
+ctx.fillStyle='#351017';ctx.fillRect(-30,-4,60,54);ctx.fillStyle='#a52b43';ctx.fillRect(-25,-10,50,50);ctx.fillStyle='#d94b60';ctx.fillRect(-20,-20,40,43);ctx.fillStyle='#f5c2c5';ctx.fillRect(-25,-31,13,19);ctx.fillRect(12,-31,13,19);ctx.fillStyle='#ffdb68';ctx.fillRect(-15,-8,9,9);ctx.fillRect(7,-8,9,9);ctx.fillStyle='#23080d';ctx.fillRect(-12,-5,4,5);ctx.fillRect(10,-5,4,5);ctx.fillStyle='#5b0e28';ctx.fillRect(-8,13,16,5);ctx.fillStyle='#fff';ctx.fillRect(-20,27,12,7);ctx.fillRect(8,27,12,7);ctx.restore();
+}
+function drawGun(){ctx.save();let bob=Math.sin(frame*.12)*4;ctx.translate(W/2,H-15+bob);ctx.fillStyle='#f6c6d9';ctx.fillRect(-48,-85,96,100);ctx.fillStyle='#fff';ctx.fillRect(-39,-98,78,30);ctx.fillStyle='#ff7eae';ctx.fillRect(-43,-107,25,18);ctx.fillRect(18,-107,25,18);ctx.fillStyle='#222';ctx.fillRect(-23,-86,7,9);ctx.fillRect(16,-86,7,9);ctx.fillStyle='#e6b62e';ctx.fillRect(-5,-72,12,8);ctx.fillStyle='#b51d51';ctx.fillRect(-17,-27,34,30);ctx.fillStyle='#777';ctx.fillRect(-8,-54,16,35);ctx.fillStyle='#ffcc55';ctx.fillRect(-5,-60,10,8);if(shotFlash>0){ctx.fillStyle='#fff4a8';ctx.beginPath();ctx.arc(0,-135,22+Math.random()*8,0,Math.PI*2);ctx.fill();shotFlash--}ctx.restore()}
+function render(){drawWalls();monsters.slice().sort((a,b)=>Math.hypot(b.x-player.x,b.y-player.y)-Math.hypot(a.x-player.x,a.y-player.y)).forEach(drawMonster);drawGun();if(damageFlash>0){ctx.fillStyle='rgba(255,0,50,'+(damageFlash/22*.24)+')';ctx.fillRect(0,0,W,H);damageFlash--}
+ctx.fillStyle='#ffe4ed';ctx.font='bold 14px monospace';ctx.fillText('KITTY // UAC OUTPOST 09',14,22);ctx.fillStyle='#ff9cbd';ctx.fillText('X '+Math.floor(player.x/tile)+'  Y '+Math.floor(player.y/tile),14,H-14);
+}
+function shoot(){if(!running||fireCooldown>0)return;fireCooldown=13;shotFlash=5;let target=null,best=.11;for(let m of monsters){if(!m.alive)continue;let a=Math.atan2(m.y-player.y,m.x-player.x)-player.a;while(a>Math.PI)a-=2*Math.PI;while(a< -Math.PI)a+=2*Math.PI;let d=Math.hypot(m.x-player.x,m.y-player.y);if(Math.abs(a)<best&&d<620){let wall=cast(player.a+a);if(wall.d>d-15){target=m;best=Math.abs(a)}}}if(target){target.hp--;if(target.hp<=0){target.alive=false;score++;hud();if(score%4===0)spawnMonster()}}}
+function move(){let speed=keys.Shift?3.5:2.25,rot=0;if(keys.ArrowLeft||keys.q)rot-=.055;if(keys.ArrowRight||keys.e)rot+=.055;player.a+=rot;let forward=(keys.w||keys.W||keys.ArrowUp?1:0)-(keys.s||keys.S||keys.ArrowDown?1:0),strafe=(keys.d||keys.D?1:0)-(keys.a||keys.A?1:0);let vx=Math.cos(player.a)*forward*speed+Math.cos(player.a+Math.PI/2)*strafe*speed,vy=Math.sin(player.a)*forward*speed+Math.sin(player.a+Math.PI/2)*strafe*speed;if(!wallAt(player.x+vx+Math.sign(vx)*12,player.y))player.x+=vx;if(!wallAt(player.x,player.y+vy+Math.sign(vy)*12))player.y+=vy;
+for(let m of monsters){if(!m.alive)continue;let dx=player.x-m.x,dy=player.y-m.y,d=Math.hypot(dx,dy);if(d<360&&d>34){let nx=m.x+dx/d*.65,ny=m.y+dy/d*.65;if(!wallAt(nx,ny)){m.x=nx;m.y=ny}}if(d<39&&frame%40===0){hp--;damageFlash=22;hud();if(hp<=0)endGame()}}
+}
+function loop(){if(!running)return;frame++;if(fireCooldown>0)fireCooldown--;move();render();requestAnimationFrame(loop)}
+function endGame(){running=false;render();ctx.fillStyle='rgba(0,0,0,.78)';ctx.fillRect(0,0,W,H);ctx.textAlign='center';ctx.fillStyle='#ff75aa';ctx.font='bold 48px system-ui';ctx.fillText('YOU DIED',W/2,H/2-12);ctx.fillStyle='#fff';ctx.font='bold 20px system-ui';ctx.fillText('KITTY KILLS: '+score+'  •  STARTで再挑戦',W/2,H/2+30);ctx.textAlign='left'}
 document.addEventListener('keydown',e=>{keys[e.key]=true;if(e.key===' '){e.preventDefault();shoot()}});document.addEventListener('keyup',e=>keys[e.key]=false);
-c.addEventListener('mousemove',e=>{let r=c.getBoundingClientRect();mouse.x=(e.clientX-r.left)*W/r.width;mouse.y=(e.clientY-r.top)*H/r.height});
-c.addEventListener('click',e=>{let r=c.getBoundingClientRect();mouse.x=(e.clientX-r.left)*W/r.width;mouse.y=(e.clientY-r.top)*H/r.height;shoot()});
-document.getElementById('restart').onclick=()=>{reset();render();requestAnimationFrame(tick)};
-document.querySelectorAll('[data-key]').forEach(b=>{let k=b.dataset.key;b.addEventListener('touchstart',e=>{e.preventDefault();keys[k]=true},{passive:false});b.addEventListener('touchend',()=>keys[k]=false);b.addEventListener('mousedown',()=>keys[k]=true);b.addEventListener('mouseup',()=>keys[k]=false)});
-document.getElementById('fire').onclick=()=>shoot();
-c.addEventListener('touchstart',e=>{let r=c.getBoundingClientRect(),t=e.touches[0];mouse.x=(t.clientX-r.left)*W/r.width;mouse.y=(t.clientY-r.top)*H/r.height;shoot()},{passive:true});
-reset();render();ctx.fillStyle='#ff8db9';ctx.textAlign='center';ctx.font='bold 34px system-ui';ctx.fillText('KITTY VS THE UNDERWORLD',W/2,H/2-8);ctx.font='18px system-ui';ctx.fillStyle='white';ctx.fillText('START / RESTART を押してね',W/2,H/2+28);
+canvas.addEventListener('click',()=>{if(!running)return;shoot();if(canvas.requestPointerLock)canvas.requestPointerLock()});
+document.addEventListener('mousemove',e=>{if(document.pointerLockElement===canvas&&running)player.a+=e.movementX*.0025});
+document.addEventListener('pointerlockchange',()=>{});
+document.getElementById('start').onclick=()=>{if(document.pointerLockElement)document.exitPointerLock();reset()};
+document.querySelectorAll('[data-key]').forEach(b=>{let k=b.dataset.key;b.addEventListener('pointerdown',e=>{e.preventDefault();keys[k]=true});['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>keys[k]=false))});
+document.getElementById('fire').onclick=shoot;
+let touchX=null;canvas.addEventListener('touchstart',e=>{touchX=e.touches[0].clientX},{passive:true});canvas.addEventListener('touchmove',e=>{if(touchX!==null){let x=e.touches[0].clientX;player.a+=(x-touchX)*.008;touchX=x}},{passive:true});canvas.addEventListener('touchend',()=>touchX=null);
+player={x:1.7*tile,y:1.7*tile,a:.15};render();
+ctx.fillStyle='rgba(0,0,0,.65)';ctx.fillRect(0,0,W,H);ctx.textAlign='center';ctx.fillStyle='#ff83b3';ctx.font='bold 34px system-ui';ctx.fillText('WELCOME TO PINK HELL',W/2,H/2-10);ctx.fillStyle='#fff';ctx.font='18px system-ui';ctx.fillText('STARTを押して出撃！',W/2,H/2+25);ctx.textAlign='left';
 })();
 </script></body></html>
