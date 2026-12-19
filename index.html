@@ -14,7 +14,7 @@
 <canvas id="game" width="800" height="450" aria-label="First person retro demon shooter"></canvas>
 <div class="help"><span class="desktop">WASD：移動　マウス：見回す　クリック / Space：りんご発射　Shift：ダッシュ</span><span class="touch">スマホ：下のボタンで移動・旋回・発射</span></div>
 <div class="controls touch"><button data-key="ArrowLeft">↶</button><button data-key="w">▲</button><button data-key="s">▼</button><button data-key="ArrowRight">↷</button><button id="fire">🍎 FIRE</button></div>
-<button class="start" id="start">START / RESTART</button>
+<div class="controls"><button class="start" id="start">START / RESTART</button><button id="audioToggle" type="button">♫ AUDIO: ON</button></div>
 </section><p class="help">MISSION: 地獄の基地を突破し、悪魔どもをピンク色の灰にしろ！</p>
 </main>
 <script>
@@ -24,6 +24,55 @@ const map=["1111111111111111","1000000000000001","1011100111011101","10001000000
 const tile=64,worldW=map[0].length,worldH=map.length;
 let player,monsters,appleShots=[],sparks=[],keys={},zbuf=new Float32Array(W),score=0,hp=3,frame=0,running=false,shotFlash=0,damageFlash=0,fireCooldown=0,mouseLocked=false;
 const hpEl=document.getElementById('hp'),scoreEl=document.getElementById('score');
+
+/* Original DOOMDOOM soundtrack + synthesized sound effects (Web Audio API) */
+let audioCtx=null,masterGain=null,bgmTimer=null,bgmStep=0,audioEnabled=true;
+const riff=[0,0,7,0,10,0,7,3,0,0,12,10,7,3,5,3];
+function initAudio(){
+ if(!audioEnabled)return;
+ if(!audioCtx){audioCtx=new (window.AudioContext||window.webkitAudioContext)();masterGain=audioCtx.createGain();masterGain.gain.value=.22;masterGain.connect(audioCtx.destination);}
+ if(audioCtx.state==='suspended')audioCtx.resume();
+ if(!bgmTimer){bgmStep=0;bgmTimer=setInterval(playMusicStep,115);}
+}
+function tone(freq,duration,type='sawtooth',volume=.08,when=0,detune=0){
+ if(!audioCtx||!audioEnabled)return;
+ const t=audioCtx.currentTime+when,o=audioCtx.createOscillator(),g=audioCtx.createGain();
+ o.type=type;o.frequency.setValueAtTime(freq,t);o.detune.value=detune;
+ g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(Math.max(.0002,volume),t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+duration);
+ o.connect(g);g.connect(masterGain);o.start(t);o.stop(t+duration+.03);
+}
+function noise(duration,volume,filterFreq,when=0){
+ if(!audioCtx||!audioEnabled)return;
+ const t=audioCtx.currentTime+when,n=Math.floor(audioCtx.sampleRate*duration),buf=audioCtx.createBuffer(1,n,audioCtx.sampleRate),d=buf.getChannelData(0);
+ for(let i=0;i<n;i++)d[i]=Math.random()*2-1;
+ const src=audioCtx.createBufferSource(),f=audioCtx.createBiquadFilter(),g=audioCtx.createGain();
+ src.buffer=buf;f.type='lowpass';f.frequency.value=filterFreq;g.gain.setValueAtTime(volume,t);g.gain.exponentialRampToValueAtTime(.0001,t+duration);src.connect(f);f.connect(g);g.connect(masterGain);src.start(t);src.stop(t+duration);
+}
+function playMusicStep(){
+ if(!audioCtx||!audioEnabled)return;
+ const s=bgmStep%16,root=55,semi=riff[s],freq=root*Math.pow(2,semi/12),t=0;
+ // Grinding two-note metal riff and a pulsing low bass.
+ if([0,3,6,8,11,14].includes(s)){
+  tone(freq*2,.19,'sawtooth',.055,t,-8);tone(freq*2.01,.19,'sawtooth',.045,t,8);
+ }
+ if(s%2===0)tone(root*(s%8===0?1:.5),.12,'square',.09);
+ // Heavy kick, snare and metallic hi-hat.
+ if(s===0||s===8){tone(48,.16,'sine',.28);tone(95,.07,'triangle',.08,.015)}
+ if(s===4||s===12){noise(.13,.19,2400);tone(180,.07,'triangle',.035)}
+ if(s%2===1)noise(.035,.035,8500);
+ bgmStep++;
+}
+function sfxShot(){tone(185,.075,'sawtooth',.12);tone(420,.09,'square',.06,.025);noise(.06,.055,1800,.015)}
+function sfxHit(){tone(110,.12,'square',.15);noise(.09,.11,1300);tone(660,.08,'triangle',.08,.04)}
+function sfxKill(){tone(520,.1,'square',.08);tone(390,.14,'square',.08,.08);tone(260,.22,'sawtooth',.09,.16)}
+function sfxDamage(){tone(95,.25,'sawtooth',.18);noise(.16,.12,600)}
+function stopAudio(){if(bgmTimer){clearInterval(bgmTimer);bgmTimer=null;}if(masterGain&&audioCtx)masterGain.gain.setTargetAtTime(0,audioCtx.currentTime,.04);}
+document.getElementById('audioToggle').addEventListener('click',()=>{
+ audioEnabled=!audioEnabled;
+ document.getElementById('audioToggle').textContent='♫ AUDIO: '+(audioEnabled?'ON':'OFF');
+ if(audioEnabled){if(masterGain)masterGain.gain.setTargetAtTime(.22,audioCtx.currentTime,.06);initAudio();}else stopAudio();
+});
+
 const wallAt=(x,y)=>{let mx=Math.floor(x/tile),my=Math.floor(y/tile);return my<0||my>=worldH||mx<0||mx>=worldW||map[my][mx]==='1'};
 function reset(){player={x:1.7*tile,y:1.7*tile,a:0.15};monsters=[];appleShots=[];sparks=[];score=0;hp=3;frame=0;running=true;shotFlash=0;damageFlash=0;fireCooldown=0;for(let i=0;i<7;i++)spawnMonster();hud();render();requestAnimationFrame(loop)}
 function hud(){hpEl.textContent='♥'.repeat(hp)+'♡'.repeat(3-hp);scoreEl.textContent='KILLS '+String(score).padStart(3,'0')}
@@ -86,13 +135,13 @@ ctx.fillStyle='#fff';ctx.font='bold 15px monospace';ctx.fillText('UAC OUTPOST 09
 function titleLoop(){if(running)return;frame++;drawTitleScreen();requestAnimationFrame(titleLoop)}
 function render(){drawWalls();monsters.slice().sort((a,b)=>Math.hypot(b.x-player.x,b.y-player.y)-Math.hypot(a.x-player.x,a.y-player.y)).forEach(drawMonster);appleShots.forEach(drawApple);drawSparks();drawGun();if(damageFlash>0){ctx.fillStyle='rgba(255,0,50,'+(damageFlash/22*.24)+')';ctx.fillRect(0,0,W,H);damageFlash--}ctx.fillStyle='#ffe4ed';ctx.font='bold 14px monospace';ctx.fillText('KITTY // UAC OUTPOST 09',14,22);ctx.fillStyle='#ff9cbd';ctx.fillText('X '+Math.floor(player.x/tile)+'  Y '+Math.floor(player.y/tile),14,H-14);}
 
-function shoot(){if(!running||fireCooldown>0)return;fireCooldown=13;shotFlash=5;appleShots.push({x:player.x+Math.cos(player.a)*28,y:player.y+Math.sin(player.a)*28,vx:Math.cos(player.a)*15,vy:Math.sin(player.a)*15,life:52,spin:0});}
+function shoot(){if(!running||fireCooldown>0)return;fireCooldown=13;shotFlash=5;sfxShot();appleShots.push({x:player.x+Math.cos(player.a)*28,y:player.y+Math.sin(player.a)*28,vx:Math.cos(player.a)*15,vy:Math.sin(player.a)*15,life:52,spin:0});}
 function burst(x,y){let a=Math.atan2(y-player.y,x-player.x)-player.a;let d=Math.hypot(x-player.x,y-player.y),sx=(.5+a/1.12)*W,sy=H/2+Math.sin(a)*H*.45;for(let i=0;i<14;i++)sparks.push({x:sx+(Math.random()-.5)*34,y:sy+(Math.random()-.5)*34,vx:(Math.random()-.5)*7,vy:(Math.random()-.5)*7,life:18,size:2+Math.random()*5,color:i%3?'#ffad36':'#ff477a'});}
-function updateProjectiles(){for(let i=appleShots.length-1;i>=0;i--){let a=appleShots[i];a.x+=a.vx;a.y+=a.vy;a.life--;a.spin+=.22;if(wallAt(a.x,a.y)||a.life<=0){appleShots.splice(i,1);continue}let hit=null;for(let m of monsters){if(m.alive&&Math.hypot(m.x-a.x,m.y-a.y)<m.r+14){hit=m;break}}if(hit){burst(hit.x,hit.y);hit.hp--;appleShots.splice(i,1);if(hit.hp<=0){hit.alive=false;score++;hud();if(score%4===0)spawnMonster()}}}
+function updateProjectiles(){for(let i=appleShots.length-1;i>=0;i--){let a=appleShots[i];a.x+=a.vx;a.y+=a.vy;a.life--;a.spin+=.22;if(wallAt(a.x,a.y)||a.life<=0){appleShots.splice(i,1);continue}let hit=null;for(let m of monsters){if(m.alive&&Math.hypot(m.x-a.x,m.y-a.y)<m.r+14){hit=m;break}}if(hit){burst(hit.x,hit.y);sfxHit();hit.hp--;appleShots.splice(i,1);if(hit.hp<=0){hit.alive=false;sfxKill();score++;hud();if(score%4===0)spawnMonster()}}}
 for(let i=sparks.length-1;i>=0;i--){let p=sparks[i];p.x+=p.vx;p.y+=p.vy;p.vx*=.94;p.vy*=.94;p.life--;if(p.life<=0)sparks.splice(i,1)}}
 
 function move(){let speed=keys.Shift?3.5:2.25,rot=0;if(keys.ArrowLeft||keys.q)rot-=.055;if(keys.ArrowRight||keys.e)rot+=.055;player.a+=rot;let forward=(keys.w||keys.W||keys.ArrowUp?1:0)-(keys.s||keys.S||keys.ArrowDown?1:0),strafe=(keys.d||keys.D?1:0)-(keys.a||keys.A?1:0);let vx=Math.cos(player.a)*forward*speed+Math.cos(player.a+Math.PI/2)*strafe*speed,vy=Math.sin(player.a)*forward*speed+Math.sin(player.a+Math.PI/2)*strafe*speed;if(!wallAt(player.x+vx+Math.sign(vx)*12,player.y))player.x+=vx;if(!wallAt(player.x,player.y+vy+Math.sign(vy)*12))player.y+=vy;
-for(let m of monsters){if(!m.alive)continue;let dx=player.x-m.x,dy=player.y-m.y,d=Math.hypot(dx,dy);if(d<360&&d>34){let nx=m.x+dx/d*.65,ny=m.y+dy/d*.65;if(!wallAt(nx,ny)){m.x=nx;m.y=ny}}if(d<39&&frame%40===0){hp--;damageFlash=22;hud();if(hp<=0)endGame()}}
+for(let m of monsters){if(!m.alive)continue;let dx=player.x-m.x,dy=player.y-m.y,d=Math.hypot(dx,dy);if(d<360&&d>34){let nx=m.x+dx/d*.65,ny=m.y+dy/d*.65;if(!wallAt(nx,ny)){m.x=nx;m.y=ny}}if(d<39&&frame%40===0){hp--;sfxDamage();damageFlash=22;hud();if(hp<=0)endGame()}}
 }
 function loop(){if(!running)return;frame++;if(fireCooldown>0)fireCooldown--;move();updateProjectiles();render();requestAnimationFrame(loop)}
 function endGame(){running=false;render();ctx.fillStyle='rgba(0,0,0,.78)';ctx.fillRect(0,0,W,H);ctx.textAlign='center';ctx.fillStyle='#ff75aa';ctx.font='bold 48px system-ui';ctx.fillText('YOU DIED',W/2,H/2-12);ctx.fillStyle='#fff';ctx.font='bold 20px system-ui';ctx.fillText('KITTY KILLS: '+score+'  •  STARTで再挑戦',W/2,H/2+30);ctx.textAlign='left'}
@@ -100,7 +149,7 @@ document.addEventListener('keydown',e=>{keys[e.key]=true;if(e.key===' '){e.preve
 canvas.addEventListener('click',()=>{if(!running)return;shoot();if(canvas.requestPointerLock)canvas.requestPointerLock()});
 document.addEventListener('mousemove',e=>{if(document.pointerLockElement===canvas&&running)player.a+=e.movementX*.0025});
 document.addEventListener('pointerlockchange',()=>{});
-document.getElementById('start').onclick=()=>{if(document.pointerLockElement)document.exitPointerLock();reset()};
+document.getElementById('start').onclick=()=>{if(document.pointerLockElement)document.exitPointerLock();initAudio();if(masterGain)masterGain.gain.setTargetAtTime(.22,audioCtx.currentTime,.06);reset()};
 document.querySelectorAll('[data-key]').forEach(b=>{let k=b.dataset.key;b.addEventListener('pointerdown',e=>{e.preventDefault();keys[k]=true});['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>keys[k]=false))});
 document.getElementById('fire').onclick=shoot;
 let touchX=null;canvas.addEventListener('touchstart',e=>{touchX=e.touches[0].clientX},{passive:true});canvas.addEventListener('touchmove',e=>{if(touchX!==null){let x=e.touches[0].clientX;player.a+=(x-touchX)*.008;touchX=x}},{passive:true});canvas.addEventListener('touchend',()=>touchX=null);
